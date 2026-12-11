@@ -23,7 +23,8 @@ import { openNet, Ripman } from "./index.js";
 // deploy, a vendor opens an advance on the demo treasury and sells a claim,
 // an investor buys it, a keeper settles the matured payouts into the vault,
 // the investor exits with the payout, and a keeper delivers a second payout
-// to its holder through the vault's upgraded logic.
+// to its holder through the vault's upgraded logic, and a second advance
+// funds from what the first left in the treasury.
 //
 // FAKE, as in production on a test network: the demo treasury is our own
 // instance of Intersect's treasury validators holding faucet ada.
@@ -133,4 +134,11 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     expect(await app.settlements()).toHaveLength(0);
     expect((await balanceOf(vendor)) - before).toBe(59_400_000n);
   }, 180_000);
+
+  it("opens a second advance from what the first left in the treasury", async () => {
+    const now = await chainNow();
+    const a = await app.openAdvance(vendor.wallet, [{ maturation: now + 30 * 24 * 3600 * 1000, lovelace: 20_000_000n }]);
+    expect(a.held).toBe(20_000_000n);
+    expect(await app.advances()).toHaveLength(2);
+  }, 300_000);
 });
