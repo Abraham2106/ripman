@@ -47,3 +47,10 @@ clean:
 # saved to ../deployments/<network>.json, so re-running resumes.
 deploy network *flags: _install
     @npx tsx src/deploy/cli.ts {{network}} {{flags}}
+
+# Run the whole Ripman flow on the running local devnet, narrated: deploy, a
+# vendor opens an advance, an investor buys a claim, a keeper settles, the
+# investor exits and a payout is delivered. Start the devnet first with
+# `just -f ../devnet/Justfile dev`.
+demo: _install
+    @npm run --silent bundle-blueprint && npx tsx src/demo.ts
