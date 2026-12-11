@@ -6,6 +6,9 @@
 // funded by the devnet faucet, and the treasury is our own instance of the
 // Intersect treasury validators with an open Fund permission.
 
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import type { Chain } from "./chain.js";
 import { hasBundledBlueprint } from "./contract.js";
 import { deploy, newDeployment } from "./deploy/deploy.js";
@@ -35,6 +38,8 @@ async function main() {
   );
   const app = new Ripman(await openNet({ kind: "yaci", url: STORE }, { evaluator }), d);
   say(`   treasury ${d.scripts!.treasury!.treasuryAddress}`);
+  // Local only (git-ignored): lets the frontend open this devnet's deployment.
+  writeFileSync(resolve(process.cwd(), "..", "deployments", "devnet.json"), `${JSON.stringify(d, null, 2)}\n`);
 
   step(2, "The vendor opens an advance on three milestone payouts.");
   const now = await chainNow();

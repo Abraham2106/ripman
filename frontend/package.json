@@ -1,0 +1,27 @@
+{
+  "name": "ripman-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "smoke": "node smoke/run.mjs"
+  },
+  "dependencies": {
+    "@meshsdk/core": "2.0.1",
+    "buffer": "^6.0.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ripman-off-chain": "file:../off-chain"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^8.0.0"
+  }
+}
