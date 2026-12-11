@@ -226,7 +226,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
     expect(parseVendorDatum(deserializeDatum(vendorUtxo.output.plutusData!)).payouts).toHaveLength(2);
   }, 120_000);
 
-  it("issues one claim per payout, once", async () => {
+  it("issues one claim per payout", async () => {
     const companySeed = (await utxosOf(company)).find(
       (u) => u.input.txHash === receivableSeed.txHash && u.input.outputIndex === receivableSeed.outputIndex,
     );
