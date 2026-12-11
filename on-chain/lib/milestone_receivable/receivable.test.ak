@@ -259,6 +259,39 @@ test modify_passes_when_every_claim_is_burned() {
   validate_guard(own, vendor_hash, holder, tx)
 }
 
+fn vendor_out(datum: VendorDatum) -> Output {
+  Output {
+    address: vendor_address(),
+    value: assets.from_lovelace(150_000_000),
+    datum: InlineDatum(datum),
+    reference_script: None,
+  }
+}
+
+test modify_rejects_keeping_the_receivable_as_vendor() fail {
+  let tx = Transaction {
+    ..withdraw_tx(two_payouts(), Modify, [vendor_out(two_payouts())]),
+    extra_signatories: [holder],
+    mint: mint_of(claim_name(m1), -1)
+      |> assets.merge(mint_of(claim_name(m2), -1)),
+  }
+  validate_guard(own, vendor_hash, holder, tx)
+}
+
+test modify_hands_the_contract_to_another_vendor() {
+  let back = VendorDatum {
+    ..two_payouts(),
+    vendor: Signature { key_hash: holder },
+  }
+  let tx = Transaction {
+    ..withdraw_tx(two_payouts(), Modify, [vendor_out(back)]),
+    extra_signatories: [holder],
+    mint: mint_of(claim_name(m1), -1)
+      |> assets.merge(mint_of(claim_name(m2), -1)),
+  }
+  validate_guard(own, vendor_hash, holder, tx)
+}
+
 test modify_fails_while_a_claim_is_outstanding() {
   let tx = Transaction {
     ..withdraw_tx(two_payouts(), Modify, []),

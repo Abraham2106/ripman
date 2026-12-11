@@ -1,5 +1,5 @@
 //// Milestone receivable: turn the payouts of a treasury vendor contract into
-//// tokens. See `docs/milestone-receivable/spec.md`. This module holds the
+//// tokens. See `spec/milestone-receivable.md`. This module holds the
 //// reusable predicates; `validators/milestone_receivable.ak` wraps them.
 ////
 //// One script, parameterized by the vendor contract's script hash and a
@@ -129,7 +129,10 @@ pub fn validate_guard(
         Withdraw -> ours && settles_matured(own_hash, datum, tx)
         Modify ->
           owner_signed && if ours {
-            burns_every_claim(own_hash, datum, tx)
+            and {
+              burns_every_claim(own_hash, datum, tx),
+              hands_off(own_hash, vendor_script, tx),
+            }
           } else {
             True
           }
@@ -192,6 +195,35 @@ pub fn burns_every_claim(
     datum.payouts,
     fn(p) {
       assets.quantity_of(tx.mint, own_hash, claim_name(p.maturation)) < 0
+    },
+  )
+}
+
+/// Once its claims are burned, a vendor contract must leave this receivable:
+/// no vendor output may still name it. Its seed is spent, so no new claims can
+/// be issued, and payouts settled under burned claims could never be released.
+pub fn hands_off(
+  own_hash: ByteArray,
+  vendor_script: ByteArray,
+  tx: Transaction,
+) -> Bool {
+  let us = ScriptCondition { script_hash: own_hash }
+  list.all(
+    tx.outputs,
+    fn(o) {
+      if o.address.payment_credential == Script(vendor_script) {
+        when o.datum is {
+          InlineDatum(raw) ->
+            if raw is datum: VendorDatum {
+              datum.vendor != us
+            } else {
+              True
+            }
+          _ -> True
+        }
+      } else {
+        True
+      }
     },
   )
 }
