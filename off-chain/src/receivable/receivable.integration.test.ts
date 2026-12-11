@@ -30,6 +30,7 @@ import {
   vendorDatum,
   vendorRedeemer,
 } from "./index.js";
+import * as offer from "../offer/index.js";
 
 // End to end on a Yaci devnet, against the real (vendored) Intersect /
 // SundaeSwap treasury validators: a treasury Fund creates a vendor contract
@@ -145,7 +146,9 @@ async function rejected(tb: MeshTxBuilder, payer: Account): Promise<string> {
   try {
     await submit(tb, payer);
   } catch (e) {
-    return String((e as Error).message ?? e);
+    const why = String((e as Error).message ?? e);
+    console.info(`rejected as expected: ${why.slice(0, 300)}`);
+    return why;
   }
   throw new Error("expected the transaction to be rejected, but it was accepted");
 }
@@ -172,10 +175,14 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   let payouts: Payout[];
   let m1: number;
   let receivableSeed: { txHash: string; outputIndex: number };
+  let o: offer.Offer;
+  // Example price for the devnet run only: 90 ada now for the 100 ada payout.
+  const PRICE = 90_000_000n;
 
   beforeAll(async () => {
     const t0 = await tip();
     zeroTime = t0.time * 1000 - t0.slot * 1000;
+    o = offer.offerScript();
     // One at a time: the accounts share the devnet's single faucet.
     oversight = await account("oversight");
     company = await account("company");
@@ -242,12 +249,31 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
     expect(claims.output.amount.filter((a) => a.unit.startsWith(r.hash))).toHaveLength(2);
   }, 120_000);
 
-  it("hands the first claim to the investor (a plain transfer)", async () => {
-    const tb = builder()
-      .txIn(claims.input.txHash, claims.input.outputIndex, claims.output.amount, claims.output.address)
-      .txOut(investor.address, [{ unit: "lovelace", quantity: "2000000" }, { unit: r.hash + claimName(m1), quantity: "1" }]);
+  let listing: UTxO;
+  it("lists the first claim for sale through the claim offer", async () => {
+    const tb = builder().txIn(claims.input.txHash, claims.input.outputIndex, claims.output.amount, claims.output.address);
+    offer.list(tb, { offer: o, unit: r.hash + claimName(m1), seller: company.address, price: PRICE, networkId: NET });
     const hash = await submit(tb, company);
+    listing = await outputAt(hash, o.address(NET));
+  }, 120_000);
+
+  it("refuses a purchase that underpays the seller", async () => {
+    const tb = builder();
+    offer.buy(tb, { offer: o, offerUtxo: listing, seller: company.address, price: PRICE - 1n });
+    const why = await rejected(tb, investor);
+    // The offer script itself must fail, not the builder.
+    expect(why).not.toMatch(/TxPartError|locked by script/);
+    expect(why).toMatch(/script|validation|failed/i);
+  }, 120_000);
+
+  it("sells the claim to the investor in one transaction", async () => {
+    const tb = builder();
+    offer.buy(tb, { offer: o, offerUtxo: listing, seller: company.address, price: PRICE });
+    tb.txOut(investor.address, [{ unit: "lovelace", quantity: "2000000" }, { unit: r.hash + claimName(m1), quantity: "1" }]);
+    const hash = await submit(tb, investor);
     claims = await outputAt(hash, investor.address);
+    const paid = (await provider.fetchUTxOs(hash)).filter((u) => u.output.address === company.address);
+    expect(paid.reduce((s, u) => s + lovelaceOf(u), 0n)).toBeGreaterThanOrEqual(PRICE);
   }, 120_000);
 
   it("refuses, after maturity, to let the company withdraw to itself", async () => {
