@@ -27,3 +27,5 @@ against: if the code and the spec disagree, one of them is wrong.
   receivable module, which turns treasury vendor payouts into claim tokens.
 - [`claim-offer.md`](claim-offer.md): sell a token, such as a claim, at a fixed
   price in one transaction.
+- [`claim-vault.md`](claim-vault.md): hold settled payouts behind upgradeable,
+  rate-limited logic, with an exit that never depends on the upgrade.

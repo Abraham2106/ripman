@@ -1,18 +1,24 @@
-import { existsSync } from "node:fs";
-
-import { config as loadDotenv } from "dotenv";
-import {
-  deserializeAddress,
-  deserializeDatum,
-  MeshTxBuilder,
-  MeshWallet,
-  type UTxO,
-  YaciProvider,
-} from "@meshsdk/core";
-import { OfflineEvaluatorScalus } from "@meshsdk/core-cst";
+import { deserializeDatum, type UTxO } from "@meshsdk/core";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { hasBundledBlueprint } from "../contract.js";
+import {
+  type Account,
+  account,
+  builder,
+  chainNow,
+  lovelaceOf,
+  NET,
+  outputAt,
+  provider,
+  rejected,
+  sleep,
+  slotAt,
+  STORE,
+  submit,
+  syncClock,
+  utxosOf,
+} from "../devnet/harness.js";
 import {
   claimName,
   fund,
@@ -42,123 +48,7 @@ import * as offer from "../offer/index.js";
 // address. On mainnet it comes from a governance treasury withdrawal, which a
 // devnet test cannot enact. Everything after that point runs the real scripts.
 
-for (const path of ["../.env", ".env.local", ".env"]) {
-  if (existsSync(path)) loadDotenv({ path, override: false });
-}
-const STORE = (process.env.INDEXER_URL ?? "").trim();
-const ADMIN = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim();
 const canRun = STORE !== "" && hasBundledBlueprint();
-const NET = 0 as const;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-// ---------- devnet plumbing (same patches as the ContractsLibrary e2e harness)
-
-const provider = new YaciProvider(STORE || "http://localhost:8080/api/v1/", ADMIN);
-let costModels: Promise<number[][]> | undefined;
-const fetchCostModels = () =>
-  (costModels ??= fetch(`${STORE}epochs/latest/parameters`)
-    .then((r) => r.json())
-    .then((d: { cost_models_raw: Record<string, number[]> }) => {
-      const m = d.cost_models_raw;
-      return [m.PlutusV1, m.PlutusV2, m.PlutusV3];
-    }));
-// Yaci's provider lacks cost models and expects HTTP 202 on submit; Yaci Store answers 200.
-Object.assign(provider, {
-  fetchCostModels,
-  submitTx: async (hex: string) => {
-    const res = await fetch(`${STORE}tx/submit`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: hex });
-    const body = await res.text();
-    if (!res.ok) throw new Error(`node rejected the transaction (HTTP ${res.status}): ${body}`);
-    return body.replace(/"/g, "");
-  },
-});
-
-type Tip = { time: number; slot: number };
-const tip = async (): Promise<Tip> => (await fetch(`${STORE}blocks/latest`)).json() as Promise<Tip>;
-let zeroTime = 0;
-const slotAt = (ms: number) => Math.floor((ms - zeroTime) / 1000);
-const chainNow = async () => (await tip()).time * 1000;
-
-let evaluator: Promise<OfflineEvaluatorScalus> | undefined;
-const builder = () =>
-  new MeshTxBuilder({
-    fetcher: provider,
-    submitter: provider,
-    evaluator: {
-      evaluateTx: async (tx: string, a?: UTxO[], b?: string[]) => {
-        evaluator ??= fetchCostModels().then(
-          (cm) => new OfflineEvaluatorScalus(provider, "testnet", { zeroTime, zeroSlot: 0, slotLength: 1000 }, cm),
-        );
-        return (await evaluator).evaluateTx(tx, a, b);
-      },
-    },
-  });
-
-type Account = { name: string; wallet: MeshWallet; address: string; keyHash: string };
-
-async function account(name: string): Promise<Account> {
-  const wallet = new MeshWallet({ networkId: NET, fetcher: provider, submitter: provider, key: { type: "mnemonic", words: MeshWallet.brew() as string[] } });
-  await wallet.init();
-  const address = await wallet.getChangeAddress();
-  // The faucet spends its own UTxO on every top-up, so wait for each one to
-  // land before asking for the next; a top-up sent too soon fails with
-  // "All inputs are spent".
-  for (const [n, ada] of [[1, "1000"], [2, "1000"]] as const) {
-    for (let i = 1; (await provider.fetchAddressUTxOs(address)).length < n; i++) {
-      if (i > 8) throw new Error(`faucet top-up ${n} for ${name} never landed`);
-      try {
-        await provider.addressTopup(address, ada);
-      } catch {
-        // Retried once the faucet's previous top-up has settled.
-      }
-      for (let w = 0; w < 10 && (await provider.fetchAddressUTxOs(address)).length < n; w++) await sleep(1000);
-    }
-  }
-  return { name, wallet, address, keyHash: deserializeAddress(address).pubKeyHash };
-}
-
-// MeshWallet caches its UTxOs, so always read them through the provider.
-const utxosOf = (a: Account) => provider.fetchAddressUTxOs(a.address);
-async function collateral(a: Account): Promise<UTxO> {
-  const c = (await utxosOf(a)).find((u) => u.output.amount.length === 1 && BigInt(u.output.amount[0].quantity) >= 5_000_000n);
-  if (!c) throw new Error(`${a.name} has no collateral`);
-  return c;
-}
-
-/** Add collateral and change, complete (this runs the scripts), sign by `signers`, submit, wait. */
-async function submit(tb: MeshTxBuilder, payer: Account, signers: Account[] = [payer]): Promise<string> {
-  const c = await collateral(payer);
-  tb.txInCollateral(c.input.txHash, c.input.outputIndex, c.output.amount, c.output.address)
-    .changeAddress(payer.address)
-    .selectUtxosFrom(await utxosOf(payer));
-  let tx = await tb.complete();
-  for (const s of signers) tx = await s.wallet.signTx(tx, true);
-  const hash = await provider.submitTx(tx);
-  for (let i = 0; i < 90; i++) {
-    if ((await utxosOf(payer)).some((u) => u.input.txHash === hash)) return hash;
-    await sleep(1000);
-  }
-  throw new Error(`transaction ${hash} never showed up`);
-}
-
-/** Build a transaction that must fail script evaluation; returns the error text. */
-async function rejected(tb: MeshTxBuilder, payer: Account): Promise<string> {
-  try {
-    await submit(tb, payer);
-  } catch (e) {
-    const why = String((e as Error).message ?? e);
-    console.info(`rejected as expected: ${why.slice(0, 300)}`);
-    return why;
-  }
-  throw new Error("expected the transaction to be rejected, but it was accepted");
-}
-
-const outputAt = async (txHash: string, address: string) => {
-  const u = (await provider.fetchUTxOs(txHash)).find((x) => x.output.address === address);
-  if (!u) throw new Error(`no output at ${address} in ${txHash}`);
-  return u;
-};
-const lovelaceOf = (u: UTxO) => BigInt(u.output.amount.find((a) => a.unit === "lovelace")!.quantity);
 
 // ---------- the scenario
 
@@ -181,8 +71,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   const PRICE = 90_000_000n;
 
   beforeAll(async () => {
-    const t0 = await tip();
-    zeroTime = t0.time * 1000 - t0.slot * 1000;
+    await syncClock();
     o = offer.offerScript();
     // One at a time: the accounts share the devnet's single faucet.
     oversight = await account("oversight");
@@ -268,7 +157,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   it("refuses a purchase that underpays the seller", async () => {
     const tb = builder();
     offer.buy(tb, { offer: o, offerUtxo: listing, seller: company.address, price: PRICE - 1n });
-    const why = await rejected(tb, investor);
+    const why = await rejected(() => submit(tb, investor));
     // The offer script itself must fail, not the builder.
     expect(why).not.toMatch(/TxPartError|locked by script/);
     expect(why).toMatch(/script|validation|failed/i);
@@ -297,7 +186,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
       .txOutInlineDatumValue(vendorDatum({ script: r.hash }, payouts.slice(1)), "JSON")
       .invalidBefore(slotAt(now) - 1);
     // The 100 ada would go to the company as change instead of a settlement output.
-    const why = await rejected(tb, company);
+    const why = await rejected(() => submit(tb, company));
     expect(why).toMatch(/Reward\[0\]|script/i);
   }, 180_000);
 
@@ -322,7 +211,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
       .spendingPlutusScriptV3()
       .txIn(settlement.input.txHash, settlement.input.outputIndex, settlement.output.amount, settlement.output.address)
       .txInInlineDatumPresent().txInRedeemerValue(unit, "JSON").txInScript(r.code);
-    const why = await rejected(tb, keeper);
+    const why = await rejected(() => submit(tb, keeper));
     expect(why).toMatch(/Spend|script/i);
   }, 120_000);
 

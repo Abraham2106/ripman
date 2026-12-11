@@ -15,6 +15,20 @@ runs against the upstream treasury validators, vendored unchanged in
 - MeshJS builders: `off-chain/src/receivable/`, with an end-to-end devnet test
 - `just verify` runs every check, including the devnet test
 
+## Claim vault
+
+Settled payouts can wait in a vault whose logic is upgraded through a
+ContractsLibrary settings registry. The holder's exit (burn the claim, take
+the payout) never depends on that registry, and whatever logic is registered
+can move at most a set amount per time window. The first logic delivers a
+payout straight to the claim holder's wallet, so they get paid without
+signing anything.
+
+- Spec, limits and "use it in your project": [`spec/claim-vault.md`](spec/claim-vault.md)
+- Validators: `on-chain/validators/claim_vault.ak`, `vault_meter.ak`, `vault_delivery.ak`
+- MeshJS builders: `off-chain/src/vault/`, with an end-to-end devnet test of
+  exit, upgrade, delivery and the cap
+
 ## Architecture
 
 ```
