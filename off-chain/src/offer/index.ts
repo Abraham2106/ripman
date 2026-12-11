@@ -4,7 +4,6 @@
 import {
   applyCborEncoding,
   type Asset,
-  deserializeAddress,
   type MeshTxBuilder,
   resolveScriptHash,
   serializePlutusScript,
@@ -13,20 +12,11 @@ import {
 
 import { bundledBlueprint } from "../blueprint.generated.js";
 import { findValidator } from "../contract.js";
-import type { PlutusData } from "../receivable/data.js";
+import { addressData, type PlutusData } from "../receivable/data.js";
+
+export { addressData };
 
 const con = (constructor: number, fields: PlutusData[] = []): PlutusData => ({ constructor, fields });
-
-/** `cardano/address.Address` for a bech32 address with a key or script payment part. */
-export function addressData(bech32: string): PlutusData {
-  const a = deserializeAddress(bech32);
-  const payment = a.pubKeyHash ? con(0, [{ bytes: a.pubKeyHash }]) : con(1, [{ bytes: a.scriptHash }]);
-  const stakeHash = a.stakeCredentialHash || a.stakeScriptCredentialHash;
-  const stake = stakeHash
-    ? con(0, [con(0, [a.stakeCredentialHash ? con(0, [{ bytes: stakeHash }]) : con(1, [{ bytes: stakeHash }])])])
-    : con(1);
-  return con(0, [payment, stake]);
-}
 
 export const offerRedeemer = { buy: con(0), cancel: con(1) } as const;
 

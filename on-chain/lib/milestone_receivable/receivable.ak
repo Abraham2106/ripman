@@ -34,6 +34,19 @@ use milestone_receivable/treasury.{
   Withdraw,
 }
 
+/// The platform fee: `bps` basis points of each payout's lovelace, paid to
+/// `address` when the payout settles. `bps` 0 charges nothing. The rate is a
+/// business decision; this code only enforces whatever the instance sets.
+pub type Fee {
+  address: Address,
+  bps: Int,
+}
+
+/// The fee on `lovelace`, rounded down.
+pub fn fee_of(lovelace: Int, bps: Int) -> Int {
+  lovelace * bps / 10_000
+}
+
 /// The datum of a settlement output: which claim releases it.
 pub type SettlementDatum {
   claim: AssetName,
@@ -105,6 +118,7 @@ pub fn validate_guard(
   own_hash: ByteArray,
   vendor_script: ByteArray,
   owner: ByteArray,
+  fee: Fee,
   tx: Transaction,
 ) -> Bool {
   let owner_signed = list.has(tx.extra_signatories, owner)
@@ -126,7 +140,7 @@ pub fn validate_guard(
       let datum = vendor_datum_of(vendor_input.output)
       let ours = datum.vendor == ScriptCondition { script_hash: own_hash }
       when redeemer is {
-        Withdraw -> ours && settles_matured(own_hash, datum, tx)
+        Withdraw -> ours && settles_matured(own_hash, fee, datum, tx)
         Modify ->
           owner_signed && if ours {
             and {
@@ -143,14 +157,17 @@ pub fn validate_guard(
   }
 }
 
-/// Every matured payout is paid into settlement outputs named after its claim.
-/// Mirrors the vendor contract's own maturity rule, so both scripts agree on
-/// which payouts leave. No claim is minted or burned here.
+/// Every matured payout is paid into settlement outputs named after its claim,
+/// less the platform fee, and the fees go to the fee address. Mirrors the
+/// vendor contract's own maturity rule, so both scripts agree on which payouts
+/// leave. No claim is minted or burned here.
 pub fn settles_matured(
   own_hash: ByteArray,
+  fee: Fee,
   datum: VendorDatum,
   tx: Transaction,
 ) -> Bool {
+  expect fee.bps >= 0 && fee.bps <= 10_000
   let matured = list.filter(
     datum.payouts,
     fn(p) {
@@ -159,8 +176,9 @@ pub fn settles_matured(
   )
   expect [_, ..] = matured
   expect dict.is_empty(assets.tokens(tx.mint, own_hash))
+  let fee_on = fn(p) { fee_of(assets.lovelace_of(payout_value(p)), fee.bps) }
   let settlement = settlement_address(own_hash)
-  list.all(
+  let settled = list.all(
     matured,
     fn(p) {
       let claim = claim_name(p.maturation)
@@ -168,7 +186,14 @@ pub fn settles_matured(
         |> list.filter(fn(q) { claim_name(q.maturation) == claim })
         |> list.foldl(
             assets.zero,
-            fn(q, sum) { assets.merge(sum, payout_value(q)) },
+            fn(q, sum) {
+              assets.merge(sum, payout_value(q))
+                |> assets.add(
+                    assets.ada_policy_id,
+                    assets.ada_asset_name,
+                    -fee_on(q),
+                  )
+            },
           )
       let paid = tx.outputs
         |> list.filter(
@@ -182,6 +207,11 @@ pub fn settles_matured(
       covers(paid, owed)
     },
   )
+  let total_fee = list.foldl(matured, 0, fn(p, sum) { sum + fee_on(p) })
+  let fee_paid = tx.outputs
+    |> list.filter(fn(o) { o.address == fee.address })
+    |> list.foldl(0, fn(o, sum) { sum + assets.lovelace_of(o.value) })
+  settled && fee_paid >= total_fee
 }
 
 /// `Modify` rewrites or cancels the payouts, so every claim on them must be
