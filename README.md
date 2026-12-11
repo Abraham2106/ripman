@@ -29,6 +29,23 @@ signing anything.
 - MeshJS builders: `off-chain/src/vault/`, with an end-to-end devnet test of
   exit, upgrade, delivery and the cap
 
+## Deployments
+
+`just deploy preprod` deploys the shared scripts and writes
+`deployments/preprod.json`; the table below is rendered from that file.
+`just deploy preprod --dry-run` builds every step without submitting, and
+`just deploy devnet` runs the same steps on a local devnet. For preprod, set
+`CARDANO_NETWORK=preprod` and an empty `INDEXER_URL` in `.env`, and put
+`DEMETER_API_KEY` and a funded throwaway wallet's `MNEMONIC` in
+`off-chain/.env.local`; the command checks all of this, the wallet's balance
+and the provider's network before it builds anything. The milestone
+receivable is parameterized per vendor contract, so each vendor's instance
+is made when its contract is funded.
+
+<!-- deployments:start -->
+Not deployed to preprod yet.
+<!-- deployments:end -->
+
 ## Architecture
 
 ```
