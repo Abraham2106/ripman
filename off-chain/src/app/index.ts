@@ -494,3 +494,4 @@ export class Ripman {
 
 export type { Payout };
 export { demeterUrl, type NetConfig, openNet, type PublicNetwork } from "./net.js";
+export type { Deployment } from "../deploy/deploy.js";
