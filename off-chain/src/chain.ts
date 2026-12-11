@@ -13,31 +13,11 @@ import {
 } from "@meshsdk/core";
 
 import { type ChainProvider, createProvider, type GiftCardEnv, resolveNetwork } from "./node.js";
+import { patchYaci } from "./yaci.js";
+
+export { patchYaci };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Yaci Store's provider lacks cost models (the local evaluator needs them)
- * and expects HTTP 202 on submit where Yaci Store answers 200. Same fixes as
- * the ContractsLibrary e2e harness.
- */
-export function patchYaci(provider: YaciProvider, storeUrl: string): YaciProvider {
-  const base = storeUrl.endsWith("/") ? storeUrl : `${storeUrl}/`;
-  let costModels: Promise<number[][]> | undefined;
-  Object.assign(provider, {
-    fetchCostModels: () =>
-      (costModels ??= fetch(`${base}epochs/latest/parameters`)
-        .then((r) => r.json() as Promise<{ cost_models_raw: Record<string, number[]> }>)
-        .then(({ cost_models_raw: m }) => [m.PlutusV1, m.PlutusV2, m.PlutusV3])),
-    submitTx: async (hex: string) => {
-      const res = await fetch(`${base}tx/submit`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: hex });
-      const body = await res.text();
-      if (!res.ok) throw new Error(`node rejected the transaction (HTTP ${res.status}): ${body}`);
-      return body.replace(/"/g, "");
-    },
-  });
-  return provider;
-}
 
 export type Chain = {
   /** `devnet` for a local Yaci devnet, else the public network's name. */

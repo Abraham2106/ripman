@@ -13,11 +13,10 @@ import {
   partsBuilder,
   provider,
   sleep,
-  slotAt,
   STORE,
   syncClock,
 } from "../devnet/harness.js";
-import { type Net, Ripman } from "./index.js";
+import { openNet, Ripman } from "./index.js";
 
 // The app's own code path end to end on an ephemeral devnet, with key wallets
 // standing in for browser wallets (both have the CIP-30 shape the app takes):
@@ -55,7 +54,8 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
       cap: 150_000_000n, window: 3_600_000, applyDelay: 4_000, proposeTtl: 10_000, treasuryLovelace: 400_000_000n, feeBps: 100,
     });
     d = await deploy(chain, deployer.wallet, d);
-    const net: Net = { networkId: NET, provider, evaluator, now: chainNow, slotAt, parts: partsBuilder };
+    // The browser connects the same way: openNet on the store URL.
+    const net = await openNet({ kind: "yaci", url: STORE }, { evaluator });
     app = new Ripman(net, d);
   }, 600_000);
 
@@ -95,6 +95,8 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     expect(await app.listings()).toHaveLength(0);
     expect(await balanceOf(vendor)).toBe(before + PRICE);
     expect(await app.claimsIn(investor.wallet)).toEqual([claim1]);
+    // The claim moved mint -> offer -> investor: the lookup must find its latest holder.
+    expect(await app.holderOf(claim1)).toBe(investor.address);
   }, 240_000);
 
   it("refuses to settle before maturity, then a keeper settles both matured milestones into the vault", async () => {
@@ -126,6 +128,7 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
   it("lets a keeper deliver the second payout to the vendor, who still holds its claim", async () => {
     const [s] = await app.settlements();
     const before = await balanceOf(vendor);
+    expect(await app.holderOf(s.unit)).toBe(vendor.address);
     await app.deliver(keeper.wallet, s, vendor.address);
     expect(await app.settlements()).toHaveLength(0);
     expect((await balanceOf(vendor)) - before).toBe(59_400_000n);
