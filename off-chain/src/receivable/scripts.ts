@@ -11,6 +11,8 @@ import {
 import { bundledBlueprint } from "../blueprint.generated.js";
 import { findValidator } from "../contract.js";
 import {
+  type Fee,
+  feeData,
   type Multisig,
   multisigData,
   outputReference,
@@ -113,6 +115,8 @@ export type ReceivableParams = {
   owner: string;
   /** UTxO spent once to issue the claims. */
   seed: { txHash: string; outputIndex: number };
+  /** Platform fee charged at settlement; `bps: 0` charges nothing. */
+  fee: Fee;
 };
 
 /** One milestone receivable instance: claim policy, guard and settlement lock. */
@@ -121,6 +125,8 @@ export type Receivable = Script & {
   rewardAddress: (networkId: 0 | 1) => string;
   /** Where matured payouts wait for their claim holder. */
   settlementAddress: (networkId: number) => string;
+  /** The platform fee this instance charges at settlement. */
+  fee: Fee;
 };
 
 export function receivableScript(p: ReceivableParams, code = receivableCode()): Receivable {
@@ -128,11 +134,13 @@ export function receivableScript(p: ReceivableParams, code = receivableCode()): 
     { bytes: p.vendorScript },
     { bytes: p.owner },
     outputReference(p.seed.txHash, p.seed.outputIndex),
+    feeData(p.fee),
   ]);
   return {
     ...script,
     rewardAddress: (n) => serializeRewardAddress(script.hash, true, n as 0 | 1),
     settlementAddress: (n) => scriptAddress(script, n),
+    fee: p.fee,
   };
 }
 

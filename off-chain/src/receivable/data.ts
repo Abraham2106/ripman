@@ -1,3 +1,5 @@
+import { deserializeAddress } from "@meshsdk/core";
+
 // Plutus data for the milestone receivable and the treasury contracts it plugs
 // into, in MeshJS's "JSON" data form. Constructor and field order mirror
 // on-chain/lib/milestone_receivable/treasury.ak and receivable.ak.
@@ -101,3 +103,27 @@ export function claimName(maturation: number): string {
 
 /** The empty redeemer the receivable's handlers ignore. */
 export const unit: PlutusData = con(0);
+
+/** `cardano/address.Address` for a bech32 address with a key or script payment part. */
+export function addressData(bech32: string): PlutusData {
+  const a = deserializeAddress(bech32);
+  const payment = a.pubKeyHash ? con(0, [{ bytes: a.pubKeyHash }]) : con(1, [{ bytes: a.scriptHash }]);
+  const stakeHash = a.stakeCredentialHash || a.stakeScriptCredentialHash;
+  const stake = stakeHash
+    ? con(0, [con(0, [a.stakeCredentialHash ? con(0, [{ bytes: stakeHash }]) : con(1, [{ bytes: stakeHash }])])])
+    : con(1);
+  return con(0, [payment, stake]);
+}
+
+/** The platform fee: `bps` basis points of each payout's lovelace, paid to `address` at settlement. */
+export type Fee = { address: string; bps: number };
+
+/** `Fee { address, bps }`. */
+export function feeData(f: Fee): PlutusData {
+  return con(0, [addressData(f.address), int(f.bps)]);
+}
+
+/** The fee on `lovelace`, rounded down, as the validator computes it. */
+export function feeOf(lovelace: bigint, bps: number): bigint {
+  return (lovelace * BigInt(bps)) / 10_000n;
+}
