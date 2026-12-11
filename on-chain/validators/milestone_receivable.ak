@@ -9,13 +9,15 @@ use cardano/certificate.{Certificate}
 use cardano/transaction.{OutputReference, Transaction, find_input}
 use contracts_library/withdraw_zero
 use milestone_receivable/receivable.{
-  SettlementDatum, only_burns, validate_guard, validate_issue, validate_settle,
+  Fee, SettlementDatum, only_burns, validate_guard, validate_issue,
+  validate_settle,
 }
 
 validator milestone_receivable(
   vendor_script: ByteArray,
   owner: ByteArray,
   seed: OutputReference,
+  fee: Fee,
 ) {
   mint(_redeemer: Data, policy_id: PolicyId, self: Transaction) {
     let minted = assets.tokens(self.mint, policy_id) |> dict.to_pairs
@@ -44,7 +46,7 @@ validator milestone_receivable(
 
   withdraw(_redeemer: Data, account: Credential, self: Transaction) {
     expect Script(own_hash) = account
-    validate_guard(own_hash, vendor_script, owner, self)
+    validate_guard(own_hash, vendor_script, owner, fee, self)
   }
 
   publish(_redeemer: Data, certificate: Certificate, _self: Transaction) {
