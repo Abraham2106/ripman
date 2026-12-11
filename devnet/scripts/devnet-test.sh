@@ -89,6 +89,7 @@ stop_devnet() {
   if [ -f "$YACI_PIDFILE" ] && ! kill -0 "$(cat "$YACI_PIDFILE")" 2>/dev/null; then
     rm -f "$YACI_PIDFILE"
   fi
+  clear_stale_pids
 }
 
 # The exit status: the script's own, or the signal's 128+n (a trap's `$?` is
@@ -107,6 +108,25 @@ teardown() {
 trap teardown EXIT
 trap 'teardown 130' INT
 trap 'teardown 143' TERM
+
+# yaci-cli records each component's PID in ~/.yaci-cli/pids and, on start,
+# kills every PID listed there. A file left by a devnet that was killed (as
+# stop_devnet does) or restored from a cache (CI caches ~/.yaci-cli) names a
+# process from another run, and on a fresh machine that PID is often one of
+# ours: in CI it killed this script's readiness probe. Drop every PID file
+# that does not name a live devnet component before starting.
+YACI_PIDS_DIR="$HOME/.yaci-cli/pids"
+clear_stale_pids() {
+  [ -d "$YACI_PIDS_DIR" ] || return 0
+  for f in "$YACI_PIDS_DIR"/*.pid; do
+    [ -f "$f" ] || continue
+    pid="$(cat "$f" 2>/dev/null || true)"
+    if [ -z "$pid" ] || ! ps -p "$pid" -o args= 2>/dev/null | grep -Eq 'cardano-node|cardano-submit-api|ogmios|yaci-store'; then
+      rm -f "$f"
+    fi
+  done
+}
+clear_stale_pids
 
 echo "Starting ephemeral Yaci devnet (logs: $LOG) ..."
 # Start the devnet in its own process group (its PGID is its PID), so
