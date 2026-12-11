@@ -9,8 +9,8 @@ use cardano/transaction.{
   placeholder,
 }
 use milestone_receivable/receivable.{
-  SettlementDatum, burns_every_claim, claim_name, settlement_address,
-  validate_guard, validate_issue, validate_settle,
+  Fee, SettlementDatum, burns_every_claim, claim_name, fee_of,
+  settlement_address, validate_guard, validate_issue, validate_settle,
 }
 use milestone_receivable/treasury.{
   Active, Adjudicate, Modify, Paused, Payout, ScriptCondition, Signature,
@@ -156,6 +156,90 @@ test issue_rejects_duplicate_maturations() fail {
   )
 }
 
+fn no_fee() -> Fee {
+  Fee { address: key_address(#"fee0"), bps: 0 }
+}
+
+// Test fixture only: the real rate is a business decision.
+fn one_percent() -> Fee {
+  Fee { address: key_address(#"fee0"), bps: 100 }
+}
+
+fn fee_out(lovelace: Int) -> Output {
+  Output {
+    address: key_address(#"fee0"),
+    value: assets.from_lovelace(lovelace),
+    datum: NoDatum,
+    reference_script: None,
+  }
+}
+
+// ---------- fee
+
+test fee_is_rounded_down() {
+  and {
+    fee_of(100_000_000, 100) == 1_000_000,
+    fee_of(99, 100) == 0,
+    fee_of(100_000_000, 0) == 0,
+  }
+}
+
+test withdraw_with_a_fee_pays_the_holder_less_the_fee() {
+  validate_guard(
+    own,
+    vendor_hash,
+    holder,
+    one_percent(),
+    withdraw_tx(
+      two_payouts(),
+      Withdraw,
+      [settlement_out(claim_name(m1), 99_000_000), fee_out(1_000_000)],
+    ),
+  )
+}
+
+test withdraw_rejects_skipping_the_fee() fail {
+  validate_guard(
+    own,
+    vendor_hash,
+    holder,
+    one_percent(),
+    withdraw_tx(
+      two_payouts(),
+      Withdraw,
+      [settlement_out(claim_name(m1), 100_000_000)],
+    ),
+  )
+}
+
+test withdraw_rejects_a_fee_taken_from_the_holder_beyond_the_rate() fail {
+  validate_guard(
+    own,
+    vendor_hash,
+    holder,
+    one_percent(),
+    withdraw_tx(
+      two_payouts(),
+      Withdraw,
+      [settlement_out(claim_name(m1), 98_999_999), fee_out(1_000_001)],
+    ),
+  )
+}
+
+test withdraw_rejects_a_rate_above_one_hundred_percent() fail {
+  validate_guard(
+    own,
+    vendor_hash,
+    holder,
+    Fee { ..one_percent(), bps: 10_001 },
+    withdraw_tx(
+      two_payouts(),
+      Withdraw,
+      [settlement_out(claim_name(m1), 0), fee_out(100_010_000)],
+    ),
+  )
+}
+
 // ---------- withdraw guard
 
 test withdraw_settles_the_matured_payout() {
@@ -163,6 +247,7 @@ test withdraw_settles_the_matured_payout() {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(
       two_payouts(),
       Withdraw,
@@ -180,6 +265,7 @@ test withdraw_rejects_paying_anyone_else() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(two_payouts(), Withdraw, [elsewhere]),
   )
 }
@@ -189,6 +275,7 @@ test withdraw_rejects_settling_under_the_wrong_claim() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(
       two_payouts(),
       Withdraw,
@@ -202,6 +289,7 @@ test withdraw_rejects_short_settlement() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(
       two_payouts(),
       Withdraw,
@@ -219,7 +307,7 @@ test withdraw_rejects_when_nothing_matured() fail {
     ),
     validity_range: interval.after(m1 - 1),
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test withdraw_ignores_a_paused_payout() fail {
@@ -231,6 +319,7 @@ test withdraw_ignores_a_paused_payout() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(datum, Withdraw, [settlement_out(claim_name(m1), 100_000_000)]),
   )
 }
@@ -244,7 +333,7 @@ test withdraw_rejects_minting_claims() fail {
     ),
     mint: mint_of(claim_name(m1), -1),
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 // ---------- modify consent
@@ -256,7 +345,7 @@ test modify_passes_when_every_claim_is_burned() {
     mint: mint_of(claim_name(m1), -1)
       |> assets.merge(mint_of(claim_name(m2), -1)),
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 fn vendor_out(datum: VendorDatum) -> Output {
@@ -275,7 +364,7 @@ test modify_rejects_keeping_the_receivable_as_vendor() fail {
     mint: mint_of(claim_name(m1), -1)
       |> assets.merge(mint_of(claim_name(m2), -1)),
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test modify_hands_the_contract_to_another_vendor() {
@@ -289,7 +378,7 @@ test modify_hands_the_contract_to_another_vendor() {
     mint: mint_of(claim_name(m1), -1)
       |> assets.merge(mint_of(claim_name(m2), -1)),
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test modify_fails_while_a_claim_is_outstanding() {
@@ -305,6 +394,7 @@ test other_vendor_actions_get_no_approval() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(two_payouts(), SweepVendor, []),
   )
 }
@@ -314,6 +404,7 @@ test adjudicate_gets_no_approval() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(two_payouts(), Adjudicate { statuses: [Paused, Active] }, []),
   )
 }
@@ -389,11 +480,11 @@ test fund_needs_the_owner_signature() {
     outputs: [vendor_input(two_payouts()).output],
     extra_signatories: [holder],
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test fund_without_the_owner_fails() {
-  !validate_guard(own, vendor_hash, holder, placeholder)
+  !validate_guard(own, vendor_hash, holder, no_fee(), placeholder)
 }
 
 test modify_without_the_owner_fails() {
@@ -402,7 +493,7 @@ test modify_without_the_owner_fails() {
     mint: mint_of(claim_name(m1), -1)
       |> assets.merge(mint_of(claim_name(m2), -1)),
   }
-  !validate_guard(own, vendor_hash, holder, tx)
+  !validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test opt_in_modify_needs_only_the_owner() {
@@ -411,7 +502,7 @@ test opt_in_modify_needs_only_the_owner() {
     ..withdraw_tx(existing, Modify, []),
     extra_signatories: [holder],
   }
-  validate_guard(own, vendor_hash, holder, tx)
+  validate_guard(own, vendor_hash, holder, no_fee(), tx)
 }
 
 test withdraw_on_someone_elses_contract_gets_no_approval() fail {
@@ -420,6 +511,7 @@ test withdraw_on_someone_elses_contract_gets_no_approval() fail {
     own,
     vendor_hash,
     holder,
+    no_fee(),
     withdraw_tx(
       existing,
       Withdraw,
