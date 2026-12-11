@@ -38,6 +38,11 @@ against a demo treasury that the deploy command creates; that treasury is
 **FAKE** (anyone may fund a vendor contract from it). See
 [`spec/app.md`](spec/app.md).
 
+`just demo` runs the whole flow on a running local devnet (start one with
+`just -f devnet/Justfile dev`) and narrates each step: deploy, open an
+advance, sell a claim, settle, exit and deliver. Its wallets and treasury are
+FAKE (faucet ada).
+
 ## Deployments
 
 `just deploy preprod` deploys the shared scripts and writes

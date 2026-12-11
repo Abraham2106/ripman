@@ -72,3 +72,8 @@ clean:
 #   just deploy preprod --dry-run
 deploy network *flags:
     @just -f off-chain/Justfile deploy {{network}} {{flags}}
+
+# The whole Ripman flow on a running local devnet, narrated step by step
+# (start one first: `just -f devnet/Justfile dev`).
+demo:
+    @just -f off-chain/Justfile demo
