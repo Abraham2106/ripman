@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { Chain } from "../chain.js";
 import { hasBundledBlueprint } from "../contract.js";
-import { type Account, account, chainNow, NET, partsBuilder, provider, STORE, syncClock, utxosOf } from "../devnet/harness.js";
+import { type Account, account, chainNow, lovelaceOf, NET, partsBuilder, provider, STORE, syncClock, utxosOf } from "../devnet/harness.js";
+import { REGISTRY_NAME } from "../receivable/index.js";
 import { type Deployment, deploy, newDeployment, STEPS } from "./deploy.js";
 
 // The deploy command's own code path, on an ephemeral devnet: a dry run
@@ -26,7 +27,7 @@ describe.skipIf(!canRun)("deploy (devnet)", () => {
       now: chainNow, magic: async () => undefined,
     };
     // Example limits for the devnet run only.
-    state = newDeployment("devnet", deployer.address, { cap: 150_000_000n, window: 3_600_000, applyDelay: 4_000, proposeTtl: 10_000 });
+    state = newDeployment("devnet", deployer.address, { cap: 150_000_000n, window: 3_600_000, applyDelay: 4_000, proposeTtl: 10_000, treasuryLovelace: 300_000_000n, feeBps: 100 });
   }, 300_000);
 
   it("builds every step in a dry run and submits nothing", async () => {
@@ -51,6 +52,12 @@ describe.skipIf(!canRun)("deploy (devnet)", () => {
     expect(readRegistry(settingsUtxo).get(s.claimVault.scriptHash)).toBe(s.vaultDelivery.scriptHash);
     const vault = await provider.fetchAddressUTxOs(s.claimVault.address);
     expect(vault.some((u) => u.output.amount.some((a) => a.unit === s.vaultMeter.unit))).toBe(true);
+    // The demo treasury: its registry NFT, and the test ada it holds.
+    const t = s.treasury!;
+    const registry = await provider.fetchAddressUTxOs(t.registryAddress);
+    expect(registry.some((u) => u.output.amount.some((a) => a.unit === t.registryPolicy + REGISTRY_NAME))).toBe(true);
+    const held = (await provider.fetchAddressUTxOs(t.treasuryAddress)).reduce((sum, u) => sum + lovelaceOf(u), 0n);
+    expect(held).toBe(300_000_000n);
   }, 240_000);
 
   it("does nothing on a second run", async () => {

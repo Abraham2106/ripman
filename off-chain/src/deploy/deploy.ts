@@ -6,6 +6,15 @@
 //   3. register the delivery logic's stake credential (it runs as a withdraw-0)
 //   4. propose  registry { vault -> delivery } on the settings instance
 //   5. apply    it, once the settings timelock has passed
+//   6. treasury a demo instance of Intersect's treasury contracts (see below)
+//
+// FAKE on purpose, step 6: on mainnet the treasury is Intersect's, and its
+// funds come from a governance treasury withdrawal. Preprod has no Intersect
+// treasury to draw on, so the deployment launches its own instance of the
+// same audited validators, holding test ada the deployer locks there. Its fund
+// permission is open (an empty AllOf), so any vendor can open a contract
+// against it and try the whole flow; every other permission is the deployer's
+// key. Everything after the Fund runs exactly as it would against Intersect.
 //
 // The milestone receivable is not deployed here: it is parameterized per
 // vendor contract, so each vendor's instance is made when its contract is
@@ -43,10 +52,12 @@ import {
 
 import { type Chain, landed, lovelaceOf, signSubmitWait } from "../chain.js";
 import { offerScript } from "../offer/index.js";
+import { treasuryScripts } from "../receivable/index.js";
+import { demoTreasuryParams, demoTreasuryParts } from "./treasury.js";
 import { initMeterParts, type Limit, type Vault, vaultScripts } from "../vault/index.js";
 
 type Ref = { txHash: string; outputIndex: number };
-const STEPS = ["launch", "meter", "register", "propose", "apply"] as const;
+const STEPS = ["launch", "meter", "register", "propose", "apply", "treasury"] as const;
 export type Step = (typeof STEPS)[number];
 
 export type DeployConfig = {
@@ -58,14 +69,23 @@ export type DeployConfig = {
   applyDelay: number;
   /** Validity window of the propose transaction, ms. */
   proposeTtl: number;
+  /** Test ada locked in the demo treasury, lovelace. */
+  treasuryLovelace: bigint;
+  /** Platform fee charged when a payout settles, basis points. A placeholder. */
+  feeBps: number;
 };
+
+/** How long the demo treasury and its payouts stay valid. */
+export const TREASURY_LIFETIME_MS = 365 * 24 * 3600 * 1000;
 
 /** The state file: everything needed to resume, and the published addresses. */
 export type Deployment = {
   network: string;
   deployer: string;
-  config: { cap: string; window: number; applyDelay: number; proposeTtl: number };
-  seeds: { settings?: Ref; meter?: Ref };
+  config: { cap: string; window: number; applyDelay: number; proposeTtl: number; treasuryLovelace: string; feeBps: number };
+  seeds: { settings?: Ref; meter?: Ref; treasury?: Ref };
+  /** The demo treasury's parameters, fixed when its step first runs. */
+  treasury?: { expiration: number; payoutUpperbound: number };
   txs: Partial<Record<Step, string>>;
   /** When the proposed registry change may be applied, POSIX ms. */
   nextApply?: number;
@@ -75,7 +95,17 @@ export type Deployment = {
     vaultMeter: { policyId: string; unit: string };
     vaultDelivery: { scriptHash: string; rewardAddress: string };
     claimOffer: { scriptHash: string; address: string };
+    treasury?: {
+      registryPolicy: string;
+      registryAddress: string;
+      treasuryHash: string;
+      treasuryAddress: string;
+      vendorHash: string;
+      vendorAddress: string;
+    };
   };
+  /** Who receives the platform fee, and how much it is. */
+  fee?: { address: string; bps: number };
 };
 
 export type Signer = Pick<MeshWallet, "signTx" | "getChangeAddress">;
@@ -84,7 +114,10 @@ export function newDeployment(network: string, deployer: string, c: DeployConfig
   return {
     network,
     deployer,
-    config: { cap: c.cap.toString(), window: c.window, applyDelay: c.applyDelay, proposeTtl: c.proposeTtl },
+    config: {
+      cap: c.cap.toString(), window: c.window, applyDelay: c.applyDelay, proposeTtl: c.proposeTtl,
+      treasuryLovelace: c.treasuryLovelace.toString(), feeBps: c.feeBps,
+    },
     seeds: {},
     txs: {},
   };
@@ -96,6 +129,7 @@ const pureAda = (u: UTxO) => u.output.amount.length === 1;
 
 /** What the deployer's wallet must hold: outputs, a stake deposit and fees, with room to spare. */
 export const DEPLOY_NEEDS_LOVELACE = 20_000_000n;
+export const deployNeeds = (d: Deployment) => DEPLOY_NEEDS_LOVELACE + BigInt(d.config.treasuryLovelace);
 
 export type DeployOptions = {
   dryRun?: boolean;
@@ -212,46 +246,76 @@ export async function deploy(chain: Chain, signer: Signer, input: Deployment, o:
   else await run("register", [registerWithdrawalScript(v.delivery)]);
 
   // ---- 4 and 5. point the vault at the delivery logic
-  const wanted = new Map([[v.vault.hash, v.delivery.hash]]);
-  const applied = settingsUtxo !== undefined && readRegistry(settingsUtxo).get(v.vault.hash) === v.delivery.hash;
-  if (applied) {
-    log("  propose: already on chain");
-    log("  apply: already on chain");
-    return d;
-  }
-  if (!settingsUtxo) throw new Error("no settings UTxO to propose on");
-  const current = { current: registryToData(readRegistry(settingsUtxo)), next: null, nextApply: null };
-  let proposedUtxo: UTxO | undefined;
-  let nextApply: number;
-  if ((await done("propose")) && settingsUtxo.input.txHash === d.txs.propose) {
-    proposedUtxo = settingsUtxo;
-    nextApply = d.nextApply!;
-    log("  propose: already on chain");
-  } else {
-    const validFrom = await chain.now();
-    nextApply = proposalTiming({ validFrom, applyDelay: d.config.applyDelay, ttlMs: d.config.proposeTtl }).nextApply;
-    if (!o.dryRun) d.nextApply = nextApply;
-    const tx = await run(
-      "propose",
-      registryProposeParts({
-        script: settings, settingsUtxo, datum: current, validFrom, ttlMs: d.config.proposeTtl,
-        proposeAuth: authKey, applyDelay: d.config.applyDelay, registry: wanted,
-      }),
-    );
-    proposedUtxo = o.dryRun ? outputsOf(tx).find((u) => u.output.address === settingsAddress) : await findSettings();
-  }
+  const pointVault = async () => {
+    const wanted = new Map([[v.vault.hash, v.delivery.hash]]);
+    const applied = settingsUtxo !== undefined && readRegistry(settingsUtxo).get(v.vault.hash) === v.delivery.hash;
+    if (applied) {
+      log("  propose: already on chain");
+      log("  apply: already on chain");
+      return;
+    }
+    if (!settingsUtxo) throw new Error("no settings UTxO to propose on");
+    const current = { current: registryToData(readRegistry(settingsUtxo)), next: null, nextApply: null };
+    let proposedUtxo: UTxO | undefined;
+    let nextApply: number;
+    if ((await done("propose")) && settingsUtxo.input.txHash === d.txs.propose) {
+      proposedUtxo = settingsUtxo;
+      nextApply = d.nextApply!;
+      log("  propose: already on chain");
+    } else {
+      const validFrom = await chain.now();
+      nextApply = proposalTiming({ validFrom, applyDelay: d.config.applyDelay, ttlMs: d.config.proposeTtl }).nextApply;
+      if (!o.dryRun) d.nextApply = nextApply;
+      const tx = await run(
+        "propose",
+        registryProposeParts({
+          script: settings, settingsUtxo, datum: current, validFrom, ttlMs: d.config.proposeTtl,
+          proposeAuth: authKey, applyDelay: d.config.applyDelay, registry: wanted,
+        }),
+      );
+      proposedUtxo = o.dryRun ? outputsOf(tx).find((u) => u.output.address === settingsAddress) : await findSettings();
+    }
 
-  const proposed: SettingsDatum = { current: current.current, next: registryToData(wanted), nextApply };
-  if (o.dryRun) {
-    // Built as if the timelock had passed: valid from next_apply.
-    await run("apply", registryApplyParts({ script: settings, settingsUtxo: proposedUtxo!, datum: proposed, validFrom: nextApply, applyAuth: authKey }));
-    return d;
+    const proposed: SettingsDatum = { current: current.current, next: registryToData(wanted), nextApply };
+    if (o.dryRun) {
+      // Built as if the timelock had passed: valid from next_apply.
+      await run("apply", registryApplyParts({ script: settings, settingsUtxo: proposedUtxo!, datum: proposed, validFrom: nextApply, applyAuth: authKey }));
+      return;
+    }
+    for (let now = await chain.now(); now < nextApply + 1_000; now = await chain.now()) {
+      log(`  apply: waiting ${Math.ceil((nextApply + 1_000 - now) / 1000)} s for the settings timelock`);
+      await sleep(Math.min(10_000, nextApply + 1_000 - now));
+    }
+    await run("apply", registryApplyParts({ script: settings, settingsUtxo: proposedUtxo!, datum: proposed, validFrom: await chain.now(), applyAuth: authKey }));
+  };
+  await pointVault();
+
+  // ---- 6. the demo treasury (FAKE: see the header)
+  const deployerKey = deserializeAddress(deployer).pubKeyHash;
+  const treasurySeed = d.seeds.treasury ?? freeSeed();
+  const now = await chain.now();
+  const times = d.treasury ?? { expiration: now + TREASURY_LIFETIME_MS, payoutUpperbound: now + TREASURY_LIFETIME_MS };
+  if (!o.dryRun) {
+    d.seeds.treasury = treasurySeed;
+    d.treasury = times;
   }
-  for (let now = await chain.now(); now < nextApply + 1_000; now = await chain.now()) {
-    log(`  apply: waiting ${Math.ceil((nextApply + 1_000 - now) / 1000)} s for the settings timelock`);
-    await sleep(Math.min(10_000, nextApply + 1_000 - now));
+  const t = treasuryScripts(demoTreasuryParams(deployerKey, treasurySeed, times));
+  d.scripts!.treasury = {
+    registryPolicy: t.registry.hash,
+    registryAddress: t.registryAddress(chain.networkId),
+    treasuryHash: t.treasury.hash,
+    treasuryAddress: t.treasuryAddress(chain.networkId),
+    vendorHash: t.vendor.hash,
+    vendorAddress: t.vendorAddress(chain.networkId),
+  };
+  d.fee = { address: deployer, bps: d.config.feeBps };
+  await save();
+  if (await done("treasury")) log("  treasury: already on chain");
+  else {
+    const seed = walletUtxos.find((u) => sameRef(u, treasurySeed));
+    if (!seed) throw new Error("the recorded treasury seed is spent and the treasury was never deployed: delete the state file to start a fresh deployment");
+    await run("treasury", demoTreasuryParts(t, seed, BigInt(d.config.treasuryLovelace), chain.networkId));
   }
-  await run("apply", registryApplyParts({ script: settings, settingsUtxo: proposedUtxo!, datum: proposed, validFrom: await chain.now(), applyAuth: authKey }));
   return d;
 }
 
