@@ -1,4 +1,4 @@
-// `just deploy <devnet|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N]`
+// `just deploy <devnet|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`
 //
 // Checks the configuration and the wallet first, then runs (or with
 // --dry-run, only builds) the deployment steps in ./deploy.ts, saving
@@ -28,7 +28,7 @@ function arg(flag: string, fallback: number): number {
 async function main() {
   const target = process.argv[2] ?? "";
   if (!TARGETS.includes(target)) {
-    console.error(`usage: just deploy <${TARGETS.join("|")}> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N]`);
+    console.error(`usage: just deploy <${TARGETS.join("|")}> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`);
     process.exit(2);
   }
   const dryRun = process.argv.includes("--dry-run");
@@ -38,7 +38,12 @@ async function main() {
     window: arg("--window-min", 60) * 60_000,
     applyDelay: arg("--apply-delay-s", target === "devnet" ? 4 : 60) * 1000,
     proposeTtl: target === "devnet" ? 10_000 : 120_000,
+    // Test ada for the demo treasury (FAKE: on mainnet the treasury is Intersect's).
+    treasuryLovelace: BigInt(Math.round(arg("--treasury-ada", target === "devnet" ? 500 : 200) * 1e6)),
+    // A placeholder rate until the business decides it.
+    feeBps: arg("--fee-bps", 100),
   };
+  const needs = DEPLOY_NEEDS_LOVELACE + config.treasuryLovelace;
 
   console.log(`Preflight for ${target}:`);
   const env = loadEnv();
@@ -57,12 +62,12 @@ async function main() {
   const deployer = await wallet.getChangeAddress();
   console.log(`  deployer wallet: ${deployer}`);
 
-  let chainChecks = await checkChain(target, chain, deployer, DEPLOY_NEEDS_LOVELACE);
+  let chainChecks = await checkChain(target, chain, deployer, needs);
   if (target === "devnet" && !allOk(chainChecks) && !dryRun) {
     console.log("  topping the deployer up from the devnet faucet");
     await topupOnDevnet(chain.provider, deployer, "1000");
     await new Promise((r) => setTimeout(r, 3_000));
-    chainChecks = await checkChain(target, chain, deployer, DEPLOY_NEEDS_LOVELACE);
+    chainChecks = await checkChain(target, chain, deployer, needs);
   }
   console.log(formatChecks(chainChecks));
   if (!allOk(chainChecks)) process.exit(1);
@@ -72,6 +77,9 @@ async function main() {
   if (existsSync(path)) {
     state = JSON.parse(readFileSync(path, "utf8")) as Deployment;
     console.log(`Resuming the deployment in deployments/${target}.json`);
+    // State files from before the demo treasury step lack its settings.
+    state.config.treasuryLovelace ??= config.treasuryLovelace.toString();
+    state.config.feeBps ??= config.feeBps;
   } else {
     state = newDeployment(target, deployer, config);
   }
