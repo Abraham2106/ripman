@@ -238,6 +238,23 @@ export class Ripman {
   }
 
   /** Claim tokens (of any receivable this app can see) the wallet holds. */
+  /** The address holding `unit`, when exactly one does. */
+  async holderOf(unit: string): Promise<string | undefined> {
+    const holders = (await this.net.provider.fetchAssetAddresses(unit)).filter((h) => BigInt(h.quantity) > 0n);
+    if (holders.length === 1) return holders[0]!.address;
+    if (holders.length > 1) return undefined;
+    // Some indexers (Yaci Store) leave the holder list empty: follow the
+    // asset's latest transaction to the output that carries it, and check
+    // that output is still unspent.
+    const txs = (await this.net.provider.get(`assets/${unit}/transactions?order=desc&count=1`).catch(() => [])) as { tx_hash?: string }[];
+    const hash = txs[0]?.tx_hash;
+    if (!hash) return undefined;
+    const out = (await this.net.provider.fetchUTxOs(hash)).find((u) => u.output.amount.some((a) => a.unit === unit));
+    if (!out) return undefined;
+    const live = await this.net.provider.fetchAddressUTxOs(out.output.address);
+    return live.some((u) => u.input.txHash === hash && u.input.outputIndex === out.input.outputIndex) ? out.output.address : undefined;
+  }
+
   async claimsIn(wallet: Wallet): Promise<string[]> {
     const policies = new Set([
       ...(await this.advances()).map((a) => a.receivable.hash),
@@ -476,3 +493,4 @@ export class Ripman {
 }
 
 export type { Payout };
+export { demeterUrl, type NetConfig, openNet, type PublicNetwork } from "./net.js";
