@@ -7,3 +7,4 @@
 // environment variables) live behind the "ripman-off-chain/node"
 // subpath so they never reach a browser bundle.
 export * from "./contract.js";
+export * as receivable from "./receivable/index.js";

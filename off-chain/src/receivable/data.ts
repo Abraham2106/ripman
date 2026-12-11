@@ -1,0 +1,103 @@
+// Plutus data for the milestone receivable and the treasury contracts it plugs
+// into, in MeshJS's "JSON" data form. Constructor and field order mirror
+// on-chain/lib/milestone_receivable/treasury.ak and receivable.ak.
+
+/** A Plutus data value in MeshJS's JSON form. */
+export type PlutusData =
+  | { constructor: number; fields: PlutusData[] }
+  | { int: number | bigint }
+  | { bytes: string }
+  | { list: PlutusData[] }
+  | { map: { k: PlutusData; v: PlutusData }[] };
+
+const con = (constructor: number, fields: PlutusData[] = []): PlutusData => ({
+  constructor,
+  fields,
+});
+const bytes = (hex: string): PlutusData => ({ bytes: hex });
+const int = (n: number | bigint): PlutusData => ({ int: n });
+
+/** `sundae/multisig.MultisigScript`, restricted to the forms used here. */
+export type Multisig =
+  | { signature: string }
+  | { script: string }
+  | { allOf: Multisig[] }
+  | { anyOf: Multisig[] }
+  | { atLeast: number; of: Multisig[] };
+
+export function multisigData(m: Multisig): PlutusData {
+  if ("signature" in m) return con(0, [bytes(m.signature)]);
+  if ("allOf" in m) return con(1, [{ list: m.allOf.map(multisigData) }]);
+  if ("anyOf" in m) return con(2, [{ list: m.anyOf.map(multisigData) }]);
+  if ("atLeast" in m) return con(3, [int(m.atLeast), { list: m.of.map(multisigData) }]);
+  return con(6, [bytes(m.script)]);
+}
+
+/** One milestone payout. The treasury contracts pay in ada here. */
+export type Payout = {
+  /** POSIX time in milliseconds after which the payout matures. */
+  maturation: number;
+  lovelace: bigint;
+  status?: "active" | "paused";
+};
+
+export function payoutData(p: Payout): PlutusData {
+  return con(0, [
+    int(p.maturation),
+    { map: [{ k: bytes(""), v: { map: [{ k: bytes(""), v: int(p.lovelace) }] } }] },
+    con(p.status === "paused" ? 1 : 0),
+  ]);
+}
+
+/** `types.VendorDatum`. */
+export function vendorDatum(vendor: Multisig, payouts: Payout[]): PlutusData {
+  return con(0, [multisigData(vendor), { list: payouts.map(payoutData) }]);
+}
+
+/** Read a vendor datum back from its JSON form (as `deserializeDatum` returns it). */
+export function parseVendorDatum(d: unknown): { vendor: PlutusData; payouts: Payout[] } {
+  const datum = d as { fields: [PlutusData, { list: PlutusData[] }] };
+  const payouts = datum.fields[1].list.map((raw) => {
+    const p = raw as unknown as { fields: [{ int: number | bigint }, { map: { v: { map: { v: { int: number | bigint } }[] } }[] }, { constructor: number }] };
+    return {
+      maturation: Number(p.fields[0].int),
+      lovelace: BigInt(p.fields[1].map[0].v.map[0].v.int),
+      status: p.fields[2].constructor === 1 ? "paused" : "active",
+    } satisfies Payout;
+  });
+  return { vendor: datum.fields[0], payouts };
+}
+
+/** `types.VendorSpendRedeemer`. */
+export const vendorRedeemer = {
+  withdraw: con(0),
+  modify: con(2),
+} as const;
+
+/** `types.TreasurySpendRedeemer.Fund { amount }`, ada only. */
+export function fundRedeemer(lovelace: bigint): PlutusData {
+  return con(2, [{ map: [{ k: bytes(""), v: { map: [{ k: bytes(""), v: int(lovelace) }] } }] }]);
+}
+
+/** `cardano/transaction.OutputReference`. */
+export function outputReference(txHash: string, index: number): PlutusData {
+  return con(0, [bytes(txHash), int(index)]);
+}
+
+/** `types.ScriptHashRegistry { treasury, vendor }` with script credentials. */
+export function registryDatum(treasuryHash: string, vendorHash: string): PlutusData {
+  return con(0, [con(1, [bytes(treasuryHash)]), con(1, [bytes(vendorHash)])]);
+}
+
+/** `SettlementDatum { claim }`. */
+export function settlementDatum(claim: string): PlutusData {
+  return con(0, [bytes(claim)]);
+}
+
+/** Claim token name of a payout: its maturation (ms) as 8 bytes, big-endian. */
+export function claimName(maturation: number): string {
+  return BigInt(maturation).toString(16).padStart(16, "0");
+}
+
+/** The empty redeemer the receivable's handlers ignore. */
+export const unit: PlutusData = con(0);
