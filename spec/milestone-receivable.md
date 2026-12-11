@@ -55,11 +55,15 @@ receivable's rules.
 
 ## The validator
 
-`milestone_receivable(vendor_script, owner, seed)`:
+`milestone_receivable(vendor_script, owner, seed, fee)`:
 
 - `vendor_script: ByteArray`: hash of the treasury `vendor` script instance.
 - `owner: ByteArray`: the vendor company's payment key hash.
 - `seed: OutputReference`: a UTxO spent once, to issue the claims.
+- `fee: Fee { address, bps }`: the platform fee, `bps` basis points (0 to
+  10,000) of each payout's lovelace, paid to `address` when the payout
+  settles. `bps: 0` charges nothing. The rate is a business decision; the
+  module only enforces the one the instance sets.
 
 One script plays four roles. All the rules live in the library; the validator
 dispatches.
@@ -83,7 +87,7 @@ dispatches.
 | Vendor inputs | Vendor redeemer | Rule |
 |---------------|-----------------|------|
 | none | (treasury `Fund`) | The owner signs. |
-| one, ours | `Withdraw` | Every matured `Active` payout is paid into settlement outputs carrying its claim, covering its value. No claim is minted or burned. Anyone may submit. |
+| one, ours | `Withdraw` | Every matured `Active` payout is paid into settlement outputs carrying its claim, covering its value less the fee, and the fee address receives the fees. No claim is minted or burned. Anyone may submit. |
 | one, ours | `Modify` | The owner signs, every claim on the contract is burned, and no vendor output still names this receivable. |
 | one, not ours | `Modify` | The owner signs (opting an existing contract in). |
 | one | any other | Rejected. |
@@ -113,7 +117,7 @@ registered credential.
 | Fund | oversight + owner | treasury UTxO; registry as reference | vendor contract with vendor `Script(receivable)`; treasury remainder | | treasury (Fund), receivable (withdraw) |
 | Issue | owner | seed; vendor contract as reference | claims to the owner | +1 per payout | receivable (mint) |
 | Sell | holder | claim | claim to the buyer | | |
-| Settle | anyone | vendor contract; registry as reference | one settlement output per matured payout; continuation | | vendor (Withdraw), receivable (withdraw) |
+| Settle | anyone | vendor contract; registry as reference | one settlement output per matured payout, less the fee; the fee; continuation | | vendor (Withdraw), receivable (withdraw) |
 | Redeem | holder | settlement output; claim | payout to the holder | -1 claim | receivable (spend, mint) |
 
 The off-chain builders are `registerGuard`, `fund`, `issue`, `settle` and
@@ -124,7 +128,7 @@ The off-chain builders are `registerGuard`, `fund`, `issue`, `settle` and
 1. A claim exists only for a payout listed in a vendor contract that names this
    receivable, and only one claim per payout, issued once.
 2. A matured payout leaves the vendor contract only into a settlement output
-   carrying its claim.
+   carrying its claim, less at most the instance's fee.
 3. A settlement output is released only by burning its claim.
 4. While any claim is outstanding, the owner cannot change or cancel the
    payouts: a `Modify` needs every claim burned, and burning a claim needs
@@ -149,6 +153,8 @@ The off-chain builders are `registerGuard`, `fund`, `issue`, `settle` and
 > one never pays. A claim is worth its payout times the chance oversight lets
 > it through, and should be priced that way.
 
+- **Small fees.** The fee is rounded down. When it is below the minimum UTxO,
+  whoever submits the settlement tops up the fee output.
 - **Junk settlement outputs.** Anyone can send funds to the settlement address
   with any datum. They never block a real one: off-chain code picks the output
   with the payout's value.
@@ -170,8 +176,9 @@ The off-chain builders are `registerGuard`, `fund`, `issue`, `settle` and
 - End to end on a Yaci devnet against the vendored upstream validators:
   [`off-chain/src/receivable/receivable.integration.test.ts`](../off-chain/src/receivable/receivable.integration.test.ts).
   A real treasury `Fund` creates a vendor contract naming the receivable; the
-  owner issues claims; one is sold; the owner's withdraw to itself is rejected;
-  a keeper settles; a release without a burn is rejected; the holder redeems.
+  owner issues claims; one is sold through the [claim offer](claim-offer.md);
+  the owner's withdraw to itself is rejected; a keeper settles, paying an
+  example 1% fee; a release without a burn is rejected; the holder redeems.
   The treasury UTxO itself is a plain payment to the treasury address, standing
   in for the governance withdrawal (marked in the test). It runs in
   `just test` whenever a devnet is up, and in `just verify` always.
@@ -190,7 +197,8 @@ The off-chain builders are `registerGuard`, `fund`, `issue`, `settle` and
 import { receivable } from "ripman-off-chain";
 
 const t = receivable.treasuryScripts(treasuryParams); // the deployed instance
-const r = receivable.receivableScript({ vendorScript: t.vendor.hash, owner, seed });
+const r = receivable.receivableScript({ vendorScript: t.vendor.hash, owner, seed,
+                                       fee: { address: feeAddress, bps } }); // bps 0: no fee
 
 receivable.registerGuard(tb, r, networkId);       // once
 receivable.fund(tb, { treasury: t, receivable: r, owner, registry, treasuryUtxo,

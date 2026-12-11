@@ -167,6 +167,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   let company: Account; // the vendor, owed the milestones
   let investor: Account; // buys the first milestone's claim
   let keeper: Account; // anyone; settles matured payouts
+  let platform: Account; // receives the platform fee
   let t: ReturnType<typeof treasuryScripts>;
   let r: ReturnType<typeof receivableScript>;
   let registry: UTxO;
@@ -188,6 +189,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
     company = await account("company");
     investor = await account("investor");
     keeper = await account("keeper");
+    platform = await account("platform");
   }, 300_000);
 
   it("deploys the treasury registry and a treasury UTxO", async () => {
@@ -217,7 +219,13 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   it("funds a vendor contract whose vendor is the receivable (treasury Fund)", async () => {
     const [seed] = await utxosOf(company);
     receivableSeed = seed.input;
-    r = receivableScript({ vendorScript: t.vendor.hash, owner: company.keyHash, seed: seed.input });
+    r = receivableScript({
+      vendorScript: t.vendor.hash,
+      owner: company.keyHash,
+      seed: seed.input,
+      // Example rate for the devnet run only (1%); the real one is a business decision.
+      fee: { address: platform.address, bps: 100 },
+    });
     // Someone other than the company pays for the registration, so the seed stays unspent until issue.
     await submit((() => { const tb = builder(); registerGuard(tb, r, NET); return tb; })(), keeper);
 
@@ -294,14 +302,16 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   }, 180_000);
 
   let settlement: UTxO;
-  it("lets anyone settle the matured payout into its claim's settlement output", async () => {
+  it("lets anyone settle the matured payout, less the platform fee, into its claim's settlement output", async () => {
     const now = await chainNow();
     const tb = builder();
     settle(tb, { treasury: t, receivable: r, registry, vendorUtxo, payouts, networkId: NET, nowMs: now, invalidBefore: slotAt(now) - 1 });
     const hash = await submit(tb, keeper);
     settlement = await outputAt(hash, r.settlementAddress(NET));
-    expect(lovelaceOf(settlement)).toBe(100_000_000n);
+    // The 100 ada payout less the example 1% fee, which goes to the platform.
+    expect(lovelaceOf(settlement)).toBe(99_000_000n);
     expect(settlement.output.plutusData).toBeDefined();
+    expect(lovelaceOf(await outputAt(hash, platform.address))).toBe(1_000_000n);
     const rest = await outputAt(hash, t.vendorAddress(NET));
     expect(lovelaceOf(rest)).toBe(50_000_000n);
     expect(parseVendorDatum(deserializeDatum(rest.output.plutusData!)).payouts.map((p) => p.maturation)).toEqual([payouts[1].maturation]);
@@ -322,7 +332,7 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
     redeem(tb, { receivable: r, settlementUtxo: settlement, claimUtxo: claims, claim: claimName(m1) });
     await submit(tb, investor);
     const after = (await utxosOf(investor)).reduce((s, u) => s + lovelaceOf(u), 0n);
-    expect(after - before).toBeGreaterThan(99_000_000n); // 100 ada less the fee
+    expect(after - before).toBeGreaterThan(98_000_000n); // 99 ada less the tx fee
     const left = (await utxosOf(investor)).flatMap((u) => u.output.amount).filter((a) => a.unit.startsWith(r.hash));
     expect(left).toHaveLength(0);
   }, 120_000);

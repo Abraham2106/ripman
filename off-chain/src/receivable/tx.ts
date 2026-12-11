@@ -7,6 +7,7 @@ import type { Asset, MeshTxBuilder, UTxO } from "@meshsdk/core";
 
 import {
   claimName,
+  feeOf,
   fundRedeemer,
   type Payout,
   type PlutusData,
@@ -102,8 +103,9 @@ export function issue(
 
 /**
  * Settle: withdraw every matured payout from the vendor contract into
- * settlement outputs, one per claim. Anyone can submit it; the claim holder
- * does not need to be online.
+ * settlement outputs, one per claim, less the platform fee, which goes to the
+ * fee address. Anyone can submit it; the claim holder does not need to be
+ * online.
  */
 export function settle(
   tb: MeshTxBuilder,
@@ -129,10 +131,16 @@ export function settle(
     .txInRedeemerValue(vendorRedeemer.withdraw, "JSON")
     .txInScript(a.treasury.vendor.code)
     .readOnlyTxInReference(a.registry.input.txHash, a.registry.input.outputIndex);
+  const { bps, address: feeAddress } = a.receivable.fee;
+  let totalFee = 0n;
   for (const p of matured) {
-    tb.txOut(a.receivable.settlementAddress(a.networkId), lovelace(p.lovelace))
+    const fee = feeOf(p.lovelace, bps);
+    totalFee += fee;
+    tb.txOut(a.receivable.settlementAddress(a.networkId), lovelace(p.lovelace - fee))
       .txOutInlineDatumValue(settlementDatum(claimName(p.maturation)), "JSON");
   }
+  // A fee below the minimum UTxO needs topping up by whoever submits.
+  if (totalFee > 0n) tb.txOut(feeAddress, lovelace(totalFee));
   if (remaining.length > 0) {
     tb.txOut(a.treasury.vendorAddress(a.networkId), lovelace(lovelaceOf(a.vendorUtxo) - paid))
       .txOutInlineDatumValue(vendorDatum({ script: a.receivable.hash }, remaining), "JSON");
