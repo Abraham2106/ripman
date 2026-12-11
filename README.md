@@ -43,6 +43,31 @@ against a demo treasury that the deploy command creates; that treasury is
 advance, sell a claim, settle, exit and deliver. Its wallets and treasury are
 FAKE (faucet ada).
 
+### Frontend
+
+```
+just frontend
+```
+
+serves the app at http://localhost:5173 with tabs for the vendor (open an
+advance on up to three milestones, list and cancel claims), the investor (buy
+listed claims, collect settled payouts), the keeper (settle matured payouts,
+deliver them to claim holders) and an overview read live from the chain. It
+connects to a CIP-30 browser wallet (Eternl, Lace and the like) on the same
+network.
+
+- **Network:** `CARDANO_NETWORK` in `.env` (preprod by default), and the
+  contract addresses from `deployments/<network>.json`.
+- **Provider key:** the page asks for a Demeter API key for that network and
+  keeps it in memory only. To skip the prompt, copy `frontend/.env.example` to
+  `frontend/.env` and fill in `VITE_DEMETER_API_KEY` (it gets built into the
+  page, so only for local use).
+- **Devnet:** while `just -f devnet/Justfile dev` runs, `.env` points the page
+  at the local devnet; `just demo` writes `deployments/devnet.json`.
+  `just -f frontend/Justfile smoke` then runs the browser build of the app
+  code with only browser globals and has it open an advance and list a claim.
+  It does not drive React or a real browser wallet.
+
 ## Deployments
 
 `just deploy preprod` deploys the shared scripts and writes
@@ -68,6 +93,7 @@ ripman/
 ├── AGENTS.md                   # Guidance for AI coding agents (CLAUDE.md imports it)
 ├── on-chain/                   # Aiken
 ├── off-chain/                  # MeshJS (TypeScript)
+├── frontend/                   # Vite + React app (uses off-chain as a library)
 ├── devnet/                     # Yaci DevKit (TypeScript)
 ├── blueprint/                  # CIP-57 Plutus blueprint (drop or build plutus.json here)
 ├── spec/                       # Protocol specification (plain Markdown)

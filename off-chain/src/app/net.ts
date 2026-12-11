@@ -30,9 +30,9 @@ export const demeterUrl = (network: PublicNetwork, apiKey: string) =>
 type Tip = { time: number; slot: number };
 
 /**
- * Open a connection the app can use. On a Yaci devnet scripts are evaluated
- * by `evaluator` when given (Yaci Store does not evaluate); on Blockfrost the
- * provider evaluates them.
+ * Open a connection the app can use. Scripts are evaluated by `evaluator`
+ * when given, and otherwise by the provider (Yaci Store and Blockfrost both
+ * evaluate through their node).
  */
 export async function openNet(config: NetConfig, opts: { evaluator?: IEvaluator } = {}): Promise<Net> {
   if (config.kind === "yaci") {
@@ -47,7 +47,7 @@ export async function openNet(config: NetConfig, opts: { evaluator?: IEvaluator 
       evaluator: opts.evaluator,
       now: async () => (await tip()).time * 1000,
       slotAt: (ms) => Math.floor((ms - zeroTime) / 1000),
-      parts: () => new TxBuilder({ network, provider, evaluator: opts.evaluator }),
+      parts: () => new TxBuilder({ network, provider, evaluator: opts.evaluator ?? provider }),
     };
   }
   const provider = new BlockfrostProvider(config.url);
@@ -58,6 +58,6 @@ export async function openNet(config: NetConfig, opts: { evaluator?: IEvaluator 
     evaluator: opts.evaluator,
     now: async () => Number(((await provider.get("blocks/latest")) as Tip).time) * 1000,
     slotAt: (ms) => unixTimeToEnclosingSlot(ms, slots),
-    parts: () => new TxBuilder({ network: config.network, provider, evaluator: opts.evaluator }),
+    parts: () => new TxBuilder({ network: config.network, provider, evaluator: opts.evaluator ?? provider }),
   };
 }
