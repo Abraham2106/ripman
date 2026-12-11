@@ -11,10 +11,12 @@ import {
 import { bundledBlueprint } from "../blueprint.generated.js";
 import { findValidator } from "../contract.js";
 import {
+  addressData,
   type Fee,
   feeData,
   type Multisig,
   multisigData,
+  optionData,
   outputReference,
   type PlutusData,
 } from "./data.js";
@@ -115,6 +117,11 @@ export type ReceivableParams = {
   owner: string;
   /** UTxO spent once to issue the claims. */
   seed: { txHash: string; outputIndex: number };
+  /**
+   * Where matured payouts settle (bech32), for example a claim vault. Leave it
+   * out to settle into the receivable's own lock.
+   */
+  settlement?: string;
   /** Platform fee charged at settlement; `bps: 0` charges nothing. */
   fee: Fee;
 };
@@ -134,12 +141,13 @@ export function receivableScript(p: ReceivableParams, code = receivableCode()): 
     { bytes: p.vendorScript },
     { bytes: p.owner },
     outputReference(p.seed.txHash, p.seed.outputIndex),
+    optionData(p.settlement === undefined ? undefined : addressData(p.settlement)),
     feeData(p.fee),
   ]);
   return {
     ...script,
     rewardAddress: (n) => serializeRewardAddress(script.hash, true, n as 0 | 1),
-    settlementAddress: (n) => scriptAddress(script, n),
+    settlementAddress: (n) => p.settlement ?? scriptAddress(script, n),
     fee: p.fee,
   };
 }
