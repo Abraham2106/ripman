@@ -32,3 +32,6 @@ blueprint/plutus.json
 devnet/.yaci-devnet.log
 devnet/logs/
 devnet/yaci-cli.history
+
+# A devnet restarts with a new chain: its deployment record is local only.
+deployments/devnet.json

@@ -67,3 +67,8 @@ clean:
     just -f devnet/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'
+
+# Deploy to devnet or preprod (see off-chain/Justfile). Example:
+#   just deploy preprod --dry-run
+deploy network *flags:
+    @just -f off-chain/Justfile deploy {{network}} {{flags}}

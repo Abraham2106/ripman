@@ -20,6 +20,8 @@ import {
 } from "@meshsdk/core";
 import { OfflineEvaluatorScalus } from "@meshsdk/core-cst";
 
+import { patchYaci } from "../chain.js";
+
 for (const path of ["../.env", ".env.local", ".env"]) {
   if (existsSync(path)) loadDotenv({ path, override: false });
 }
@@ -29,24 +31,8 @@ export const NET = 0 as const;
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const provider = new YaciProvider(STORE || "http://localhost:8080/api/v1/", ADMIN);
-let costModels: Promise<number[][]> | undefined;
-const fetchCostModels = () =>
-  (costModels ??= fetch(`${STORE}epochs/latest/parameters`)
-    .then((r) => r.json() as Promise<{ cost_models_raw: Record<string, number[]> }>)
-    .then((d) => {
-      const m = d.cost_models_raw;
-      return [m.PlutusV1, m.PlutusV2, m.PlutusV3];
-    }));
-// Yaci's provider lacks cost models and expects HTTP 202 on submit; Yaci Store answers 200.
-Object.assign(provider, {
-  fetchCostModels,
-  submitTx: async (hex: string) => {
-    const res = await fetch(`${STORE}tx/submit`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: hex });
-    const body = await res.text();
-    if (!res.ok) throw new Error(`node rejected the transaction (HTTP ${res.status}): ${body}`);
-    return body.replace(/"/g, "");
-  },
-});
+patchYaci(provider, STORE || "http://localhost:8080/api/v1/");
+const fetchCostModels = () => (provider as unknown as { fetchCostModels: () => Promise<number[][]> }).fetchCostModels();
 
 type Tip = { time: number; slot: number };
 export const tip = async (): Promise<Tip> => (await fetch(`${STORE}blocks/latest`)).json() as Promise<Tip>;
