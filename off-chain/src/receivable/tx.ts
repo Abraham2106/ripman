@@ -74,7 +74,9 @@ export function fund(
     .readOnlyTxInReference(a.registry.input.txHash, a.registry.input.outputIndex)
     .txOut(a.treasury.vendorAddress(a.networkId), lovelace(amount))
     .txOutInlineDatumValue(vendorDatum({ script: a.receivable.hash }, a.payouts), "JSON");
-  if (rest > 0n) tb.txOut(a.treasury.treasuryAddress(a.networkId), lovelace(rest));
+  // The rest goes back with the same datum treasury UTxOs carry, so the next
+  // advance can spend it like the first.
+  if (rest > 0n) tb.txOut(a.treasury.treasuryAddress(a.networkId), lovelace(rest)).txOutDatumHashValue(unit, "JSON");
   withGuard(tb, a.receivable, a.networkId);
   tb.requiredSignerHash(a.owner).invalidHereafter(a.invalidHereafter);
 }
