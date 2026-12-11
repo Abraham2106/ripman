@@ -47,7 +47,7 @@ export const slotAt = (ms: number) => Math.floor((ms - zeroTime) / 1000);
 export const chainNow = async () => (await tip()).time * 1000;
 
 let scalus: Promise<OfflineEvaluatorScalus> | undefined;
-const evaluator: IEvaluator = {
+export const evaluator: IEvaluator = {
   evaluateTx: async (tx, a, b) => {
     scalus ??= fetchCostModels().then(
       (cm) => new OfflineEvaluatorScalus(provider, "testnet", { zeroTime, zeroSlot: 0, slotLength: 1000 }, cm),

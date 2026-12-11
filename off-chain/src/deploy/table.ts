@@ -20,9 +20,27 @@ export function renderTable(d: Deployment): string {
     ["", "reward address", s.vaultDelivery.rewardAddress],
     ["Claim offer", "script hash", s.claimOffer.scriptHash],
     ["", "address", s.claimOffer.address],
+    ...(s.treasury
+      ? [
+          ["Demo treasury registry (FAKE treasury, see below)", "policy ID", s.treasury.registryPolicy],
+          ["Demo treasury", "script hash", s.treasury.treasuryHash],
+          ["", "address", s.treasury.treasuryAddress],
+          ["Demo vendor contracts", "script hash", s.treasury.vendorHash],
+          ["", "address", s.treasury.vendorAddress],
+        ]
+      : []),
   ];
-  return [
+  const notes = [
     `Network: ${d.network}. Cap: ${Number(BigInt(d.config.cap)) / 1e6} ada per ${d.config.window / 60_000} min (example values).`,
+  ];
+  if (s.treasury) {
+    notes.push(
+      "FAKE: the demo treasury is our own instance of Intersect's treasury validators, holding test ada, with Fund open to anyone. On mainnet the treasury is Intersect's.",
+    );
+  }
+  if (d.fee) notes.push(`Platform fee at settlement: ${d.fee.bps / 100}% (a placeholder).`);
+  return [
+    ...notes,
     "",
     "| Script | | Value |",
     "|---|---|---|",

@@ -29,6 +29,15 @@ signing anything.
 - MeshJS builders: `off-chain/src/vault/`, with an end-to-end devnet test of
   exit, upgrade, delivery and the cap
 
+## App
+
+`off-chain/src/app/` is the code a frontend calls: open an advance, list and
+buy claims, settle, exit and deliver, plus reads that find every advance,
+listing and settlement from the chain alone. On preprod and devnet it runs
+against a demo treasury that the deploy command creates; that treasury is
+**FAKE** (anyone may fund a vendor contract from it). See
+[`spec/app.md`](spec/app.md).
+
 ## Deployments
 
 `just deploy preprod` deploys the shared scripts and writes
