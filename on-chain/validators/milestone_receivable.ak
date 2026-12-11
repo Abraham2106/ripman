@@ -1,5 +1,5 @@
 //// Milestone receivable validator: a thin wrapper over
-//// `lib/milestone_receivable/receivable.ak`. See `docs/milestone-receivable/spec.md`.
+//// `lib/milestone_receivable/receivable.ak`. See `spec/milestone-receivable.md`.
 
 use aiken/collection/dict
 use aiken/collection/list
