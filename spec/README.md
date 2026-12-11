@@ -25,3 +25,5 @@ against: if the code and the spec disagree, one of them is wrong.
   generated project. Replace it with your own protocol's spec.
 - [`milestone-receivable.md`](milestone-receivable.md): the milestone
   receivable module, which turns treasury vendor payouts into claim tokens.
+- [`claim-offer.md`](claim-offer.md): sell a token, such as a claim, at a fixed
+  price in one transaction.

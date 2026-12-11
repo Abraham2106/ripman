@@ -8,3 +8,4 @@
 // subpath so they never reach a browser bundle.
 export * from "./contract.js";
 export * as receivable from "./receivable/index.js";
+export * as offer from "./offer/index.js";
