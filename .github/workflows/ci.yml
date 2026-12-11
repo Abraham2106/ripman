@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: off-chain/package-lock.json
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      - uses: extractions/setup-just@v3
+        with:
+          just-version: 1.59.0
+
+      - name: Install Yaci DevKit
+        run: npm install -g @bloxbean/yaci-devkit@0.12
+
+      - name: Cache Yaci components
+        uses: actions/cache@v5
+        with:
+          path: ~/.yaci-cli
+          key: yaci-devkit-0.12-${{ runner.os }}
+
+      - name: just verify (check + tests, devnet required)
+        run: just verify
