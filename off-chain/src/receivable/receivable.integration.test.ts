@@ -99,18 +99,20 @@ async function account(name: string): Promise<Account> {
   const wallet = new MeshWallet({ networkId: NET, fetcher: provider, submitter: provider, key: { type: "mnemonic", words: MeshWallet.brew() as string[] } });
   await wallet.init();
   const address = await wallet.getChangeAddress();
-  for (const ada of ["1000", "1000"]) {
-    for (let i = 1; ; i++) {
+  // The faucet spends its own UTxO on every top-up, so wait for each one to
+  // land before asking for the next; a top-up sent too soon fails with
+  // "All inputs are spent".
+  for (const [n, ada] of [[1, "1000"], [2, "1000"]] as const) {
+    for (let i = 1; (await provider.fetchAddressUTxOs(address)).length < n; i++) {
+      if (i > 8) throw new Error(`faucet top-up ${n} for ${name} never landed`);
       try {
         await provider.addressTopup(address, ada);
-        break;
-      } catch (e) {
-        if (i > 4) throw e;
-        await sleep(1500 * i);
+      } catch {
+        // Retried once the faucet's previous top-up has settled.
       }
+      for (let w = 0; w < 10 && (await provider.fetchAddressUTxOs(address)).length < n; w++) await sleep(1000);
     }
   }
-  for (let i = 0; i < 60 && (await provider.fetchAddressUTxOs(address)).length < 2; i++) await sleep(1000);
   return { name, wallet, address, keyHash: deserializeAddress(address).pubKeyHash };
 }
 
@@ -174,10 +176,12 @@ describe.skipIf(!canRun)("milestone receivable on the real treasury contracts (d
   beforeAll(async () => {
     const t0 = await tip();
     zeroTime = t0.time * 1000 - t0.slot * 1000;
-    [oversight, company, investor, keeper] = await Promise.all(
-      ["oversight", "company", "investor", "keeper"].map(account),
-    );
-  }, 180_000);
+    // One at a time: the accounts share the devnet's single faucet.
+    oversight = await account("oversight");
+    company = await account("company");
+    investor = await account("investor");
+    keeper = await account("keeper");
+  }, 300_000);
 
   it("deploys the treasury registry and a treasury UTxO", async () => {
     const [seed] = await utxosOf(oversight);
