@@ -91,9 +91,14 @@ export function registryDatum(treasuryHash: string, vendorHash: string): PlutusD
   return con(0, [con(1, [bytes(treasuryHash)]), con(1, [bytes(vendorHash)])]);
 }
 
-/** `SettlementDatum { claim }`. */
-export function settlementDatum(claim: string): PlutusData {
-  return con(0, [bytes(claim)]);
+/** `SettlementDatum { policy, claim }`: the claim token that releases a settlement output. */
+export function settlementDatum(policy: string, claim: string): PlutusData {
+  return con(0, [bytes(policy), bytes(claim)]);
+}
+
+/** Aiken `Option`: `Some(x)` or `None`. */
+export function optionData(x: PlutusData | undefined): PlutusData {
+  return x === undefined ? con(1) : con(0, [x]);
 }
 
 /** Claim token name of a payout: its maturation (ms) as 8 bytes, big-endian. */

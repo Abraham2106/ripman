@@ -13,7 +13,9 @@
 ////     to be paid into a settlement output named after its claim. Anyone may
 ////     build that transaction, so the holder can be offline.
 ////   - **Settlement lock** (spend). A settlement output is released only by
-////     burning its claim token, so whoever holds the token collects.
+////     burning its claim token, so whoever holds the token collects. An
+////     instance may settle into another script instead (for example the claim
+////     vault), which then applies the same release rule.
 ////   - **Vendor consent.** The treasury's `Fund` and the vendor's `Modify` both
 ////     need the vendor's approval. Funding a new receivable, or moving an
 ////     existing vendor contract onto one (opting in with `Modify`), needs the
@@ -47,8 +49,11 @@ pub fn fee_of(lovelace: Int, bps: Int) -> Int {
   lovelace * bps / 10_000
 }
 
-/// The datum of a settlement output: which claim releases it.
+/// The datum of a settlement output: which claim releases it. It names the
+/// claim's policy too, so a settlement script elsewhere (a vault) can read it
+/// without knowing the receivable's hash.
 pub type SettlementDatum {
+  policy: PolicyId,
   claim: AssetName,
 }
 
@@ -58,9 +63,17 @@ pub fn claim_name(maturation: Int) -> AssetName {
   bytearray.from_int_big_endian(maturation, 8)
 }
 
-/// Where matured payouts are settled: this script, with no stake credential.
-pub fn settlement_address(own_hash: ByteArray) -> Address {
-  Address { payment_credential: Script(own_hash), stake_credential: None }
+/// Where matured payouts are settled: the instance's `settlement` address if
+/// it has one, otherwise this script, with no stake credential.
+pub fn settlement_address(
+  own_hash: ByteArray,
+  settlement: Option<Address>,
+) -> Address {
+  when settlement is {
+    Some(address) -> address
+    None ->
+      Address { payment_credential: Script(own_hash), stake_credential: None }
+  }
 }
 
 /// `left` holds at least every asset quantity in `right`.
@@ -118,6 +131,7 @@ pub fn validate_guard(
   own_hash: ByteArray,
   vendor_script: ByteArray,
   owner: ByteArray,
+  settlement: Option<Address>,
   fee: Fee,
   tx: Transaction,
 ) -> Bool {
@@ -140,7 +154,14 @@ pub fn validate_guard(
       let datum = vendor_datum_of(vendor_input.output)
       let ours = datum.vendor == ScriptCondition { script_hash: own_hash }
       when redeemer is {
-        Withdraw -> ours && settles_matured(own_hash, fee, datum, tx)
+        Withdraw ->
+          ours && settles_matured(
+            own_hash,
+            settlement_address(own_hash, settlement),
+            fee,
+            datum,
+            tx,
+          )
         Modify ->
           owner_signed && if ours {
             and {
@@ -163,6 +184,7 @@ pub fn validate_guard(
 /// leave. No claim is minted or burned here.
 pub fn settles_matured(
   own_hash: ByteArray,
+  settlement: Address,
   fee: Fee,
   datum: VendorDatum,
   tx: Transaction,
@@ -177,7 +199,6 @@ pub fn settles_matured(
   expect [_, ..] = matured
   expect dict.is_empty(assets.tokens(tx.mint, own_hash))
   let fee_on = fn(p) { fee_of(assets.lovelace_of(payout_value(p)), fee.bps) }
-  let settlement = settlement_address(own_hash)
   let settled = list.all(
     matured,
     fn(p) {
@@ -199,7 +220,7 @@ pub fn settles_matured(
         |> list.filter(
             fn(o) {
               o.address == settlement && o.datum == InlineDatum(
-                SettlementDatum { claim },
+                SettlementDatum { policy: own_hash, claim },
               )
             },
           )
@@ -258,10 +279,21 @@ pub fn hands_off(
   )
 }
 
-/// Releasing settlement outputs: burn at least one claim per settlement input
-/// of that claim spent in the transaction (no double release).
+/// Releasing settlement outputs held by this script: the datum must name one
+/// of this script's own claims, then `releases` applies.
 pub fn validate_settle(
   own_hash: ByteArray,
+  datum: SettlementDatum,
+  tx: Transaction,
+) -> Bool {
+  datum.policy == own_hash && releases(own_hash, datum, tx)
+}
+
+/// The release rule for any script that holds settlement outputs: burn at
+/// least one `datum` claim per input of that script carrying the same datum
+/// (no double release).
+pub fn releases(
+  holder_hash: ByteArray,
   datum: SettlementDatum,
   tx: Transaction,
 ) -> Bool {
@@ -269,20 +301,12 @@ pub fn validate_settle(
     tx.inputs,
     fn(i) {
       and {
-        i.output.address.payment_credential == Script(own_hash),
-        when i.output.datum is {
-          InlineDatum(d) ->
-            if d is s: SettlementDatum {
-              s.claim == datum.claim
-            } else {
-              False
-            }
-          _ -> False
-        },
+        i.output.address.payment_credential == Script(holder_hash),
+        i.output.datum == InlineDatum(datum),
       }
     },
   )
-  -assets.quantity_of(tx.mint, own_hash, datum.claim) >= released
+  -assets.quantity_of(tx.mint, datum.policy, datum.claim) >= released
 }
 
 /// Burning: every quantity under the policy is negative. Burning alone is

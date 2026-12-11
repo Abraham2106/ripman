@@ -137,7 +137,7 @@ export function settle(
     const fee = feeOf(p.lovelace, bps);
     totalFee += fee;
     tb.txOut(a.receivable.settlementAddress(a.networkId), lovelace(p.lovelace - fee))
-      .txOutInlineDatumValue(settlementDatum(claimName(p.maturation)), "JSON");
+      .txOutInlineDatumValue(settlementDatum(a.receivable.hash, claimName(p.maturation)), "JSON");
   }
   // A fee below the minimum UTxO needs topping up by whoever submits.
   if (totalFee > 0n) tb.txOut(feeAddress, lovelace(totalFee));

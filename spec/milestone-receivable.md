@@ -49,17 +49,23 @@ receivable's rules.
 - **Claim**: one token per payout, under the receivable's policy. Its asset
   name is the payout's maturation (POSIX ms) as 8 bytes, big-endian
   (`claim_name`). A claim can only ever release its own payout.
-- **Settlement output**: a matured payout waiting for its claim, at the
-  receivable's own address (no stake credential), with inline datum
-  `SettlementDatum { claim }`.
+- **Settlement output**: a matured payout waiting for its claim, with inline
+  datum `SettlementDatum { policy, claim }` (`policy` is the receivable's
+  hash). It sits at the instance's `settlement` address, or at the
+  receivable's own address (no stake credential) when there is none.
 
 ## The validator
 
-`milestone_receivable(vendor_script, owner, seed, fee)`:
+`milestone_receivable(vendor_script, owner, seed, settlement, fee)`:
 
 - `vendor_script: ByteArray`: hash of the treasury `vendor` script instance.
 - `owner: ByteArray`: the vendor company's payment key hash.
 - `seed: OutputReference`: a UTxO spent once, to issue the claims.
+- `settlement: Option<Address>`: where matured payouts settle. `None` keeps
+  them in the receivable's own lock. `Some(address)` sends them to another
+  script that applies the same release rule, such as the claim vault
+  (`spec/claim-vault.md`). The datum names the claim's policy, so that script
+  needs no receivable parameter.
 - `fee: Fee { address, bps }`: the platform fee, `bps` basis points (0 to
   10,000) of each payout's lovelace, paid to `address` when the payout
   settles. `bps: 0` charges nothing. The rate is a business decision; the
@@ -99,9 +105,11 @@ on which payouts leave.
 
 ### spend: release settlement outputs
 
-`validate_settle`: for the claim in the spent output's datum, the transaction
-burns at least as many of that claim as it spends settlement inputs carrying
-it. One burn releases one output.
+`validate_settle`: the datum must name this receivable's own policy, then
+`releases` applies: the transaction burns at least as many of that claim as it
+spends inputs of this script carrying the same datum. One burn releases one
+output. `releases` is public, so another settlement script (the claim vault)
+uses the same rule.
 
 ### publish
 
