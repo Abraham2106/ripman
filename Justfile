@@ -43,6 +43,24 @@ build: build-on-chain build-off-chain
 test: build-on-chain test-on-chain test-off-chain test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
+# Fast gate: formatting, types and secrets. Builds first because the
+# off-chain typecheck reads the generated blueprint.
+check: build-on-chain
+    @echo '{{BOLD + CYAN}}▶ check · Aiken format{{NORMAL}}'
+    @cd on-chain && aiken fmt --check validators lib
+    @echo '{{BOLD + CYAN}}▶ check · TypeScript types{{NORMAL}}'
+    @cd off-chain && npm install --no-fund --no-audit --loglevel=error && npm run --silent typecheck
+    @echo '{{BOLD + CYAN}}▶ check · secret scan{{NORMAL}}'
+    @sh scripts/secret-scan.sh
+    @echo '{{BOLD + GREEN}}✓ Check complete{{NORMAL}}'
+
+# Full gate, as CI runs it: check, then every test with the devnet REQUIRED
+# (without CARDANO_INIT_REQUIRE_DEVNET the devnet step skips silently when
+# yaci-devkit is missing and still reports a pass).
+verify: check
+    CARDANO_INIT_REQUIRE_DEVNET=1 just test
+    @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  Verified  {{NORMAL}}'
+
 clean:
     just -f on-chain/Justfile clean
     just -f off-chain/Justfile clean
