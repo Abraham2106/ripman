@@ -3,9 +3,10 @@
 //// `validators/claim_offer.ak` wraps them.
 ////
 //// The seller locks the token at the offer script with its address and asking
-//// price. Anyone can buy by paying the price, split between the seller and the
-//// platform fee; the seller can cancel at any time. The offer does not look at
-//// what it holds, so it works for any token, including milestone claims.
+//// price. Anyone can buy by paying the seller that price; the seller can
+//// cancel at any time. The offer does not look at what it holds, so it works
+//// for any token, including milestone claims. It takes no fee: the platform
+//// fee is charged when a claim's payout settles, not when it changes hands.
 
 use aiken/collection/list
 use cardano/address.{Address, Script, VerificationKey}
@@ -15,18 +16,13 @@ use cardano/transaction.{Input, Output, Transaction}
 pub type OfferDatum {
   /// Where the price goes. Its payment key also cancels the offer.
   seller: Address,
-  /// Asking price in lovelace, fee included.
+  /// Asking price in lovelace.
   price: Int,
 }
 
 pub type OfferRedeemer {
   Buy
   Cancel
-}
-
-/// The platform fee on a price, rounded down. `fee_bps` is in basis points.
-pub fn fee_of(price: Int, fee_bps: Int) -> Int {
-  price * fee_bps / 10_000
 }
 
 fn lovelace_to(outputs: List<Output>, address: Address) -> Int {
@@ -39,12 +35,9 @@ fn lovelace_to(outputs: List<Output>, address: Address) -> Int {
 ///
 /// - **Cancel**: the seller's payment key signs.
 /// - **Buy**: this is the only offer spent in the transaction (so one payment
-///   cannot settle two offers), the seller receives the price minus the fee,
-///   and the fee address receives the fee.
+///   cannot settle two offers), and the seller receives at least the price.
 pub fn validate_offer(
   own_hash: ByteArray,
-  fee_address: Address,
-  fee_bps: Int,
   datum: OfferDatum,
   redeemer: OfferRedeemer,
   tx: Transaction,
@@ -59,16 +52,7 @@ pub fn validate_offer(
         tx.inputs,
         fn(i: Input) { i.output.address.payment_credential == Script(own_hash) },
       )
-      expect fee_bps >= 0 && fee_bps <= 10_000
-      let fee = fee_of(datum.price, fee_bps)
-      if fee_address == datum.seller {
-        lovelace_to(tx.outputs, datum.seller) >= datum.price
-      } else {
-        and {
-          lovelace_to(tx.outputs, datum.seller) >= datum.price - fee,
-          lovelace_to(tx.outputs, fee_address) >= fee,
-        }
-      }
+      lovelace_to(tx.outputs, datum.seller) >= datum.price
     }
   }
 }
