@@ -54,3 +54,9 @@ deploy network *flags: _install
 # `just -f ../devnet/Justfile dev`.
 demo: _install
     @npm run --silent bundle-blueprint && npx tsx src/demo.ts
+
+# Read Intersect's real treasury contracts on mainnet (reserves, vendor
+# contracts and their milestone payouts) into ../deployments/intersect-mainnet.json.
+# Read-only; needs DEMETER_API_KEY_MAINNET in .env.local.
+intersect: _install
+    @npx tsx src/intersect/snapshot.ts

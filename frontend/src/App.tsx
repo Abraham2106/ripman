@@ -1,8 +1,10 @@
 import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { app } from "ripman-off-chain";
 
-import { connectWallet, type Connected, type Installed, installedWallets, openSession, type Session } from "./chain";
+import type { Connected, Session } from "./chain";
 import { ENV_KEY, NETWORK } from "./config";
+import { type Installed, installedWallets } from "./wallets";
+import { INTERSECT, sum, upcoming } from "./intersect";
 import { Flow, Ladder, pct, TermSheet, yieldOf } from "./market";
 import { Act, Investor, Keeper, Vendor } from "./panes";
 import { SAMPLE, SAMPLE_ADDRESS, sampleSession, sampleSnapshot } from "./sample";
@@ -44,15 +46,18 @@ export function App() {
   const say = (line: string) => setLog((l) => [{ at: new Date().toLocaleTimeString(), line }, ...l].slice(0, 30));
 
   useEffect(() => {
-    installedWallets().then(setWallets, () => setWallets([]));
+    setWallets(installedWallets());
+    // Some extensions inject window.cardano a moment after the page loads.
+    const late = setTimeout(() => setWallets(installedWallets()), 1000);
     if (!SAMPLE && (NETWORK === "devnet" || ENV_KEY)) void connect(ENV_KEY);
+    return () => clearTimeout(late);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function connect(key: string) {
     setError(undefined);
     try {
-      setSession(await openSession(key));
+      setSession(await (await import("./chain")).openSession(key));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -139,7 +144,7 @@ export function App() {
           {conn ? (
             <span className="who" title={conn.address}>{short(conn.address)}</span>
           ) : (
-            <WalletPicker wallets={wallets} disabled={!session || !!busy} onPick={(id) => run("Connect wallet", async () => setConn(await connectWallet(id, session!.ripman.net.networkId)))} />
+            <WalletPicker wallets={wallets} disabled={!session || !!busy} onPick={(id) => run("Connect wallet", async () => setConn(await (await import("./chain")).connectWallet(id, session!.ripman.net.networkId)))} />
           )}
         </header>
 
@@ -193,6 +198,7 @@ export function App() {
             </dl>
           </div>
           <Ladder snap={snap} />
+          {INTERSECT && <MainnetPanel s={INTERSECT} />}
           <ul className="facts-row">
             <li>Treasury contracts vendored unchanged</li>
             <li>Validators written in Aiken</li>
@@ -421,6 +427,32 @@ function usePrintOnView<T extends Element>() {
     return () => io.disconnect();
   }, []);
   return { ref, state };
+}
+
+/** Intersect's real treasury on mainnet, from the last `just intersect` read. */
+function MainnetPanel({ s }: { s: NonNullable<typeof INTERSECT> }) {
+  const now = Date.now();
+  const future = s.vendors.flatMap((v) => v.payouts).filter((p) => p.maturation > now);
+  const next = future.reduce<number | undefined>((m, p) => (m === undefined || p.maturation < m ? p.maturation : m), undefined);
+  const contracts = new Set(s.vendors.map((v) => v.address)).size;
+  return (
+    <div className="mainnet">
+      <div className="market-top">
+        <div className="headline">
+          <p className="lbl">Intersect's treasury on mainnet</p>
+          <p className="big"><Ada l={sum(s.vendors.map((v) => v.lovelace))} /></p>
+          <p className="stamp"><span className="dot" />In vendor contracts, read on {new Date(s.readAt).toLocaleString()} through {s.indexer}</p>
+        </div>
+        <dl className="stats">
+          <div><dt>In the reserves</dt><dd><Ada l={sum(s.reserves.map((r) => r.lovelace))} /></dd><p>not yet given to a vendor</p></div>
+          <div><dt>Vendor contracts</dt><dd>{contracts}</dd><p>each one a project</p></div>
+          <div><dt>Payouts to come</dt><dd>{future.length}</dd><p><Ada l={sum(future.map((p) => p.lovelace))} /> scheduled</p></div>
+          <div><dt>Next one due</dt><dd>{next ? new Date(next).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—"}</dd><p>{next ? new Date(next).getFullYear() : "\u00a0"}</p></div>
+        </dl>
+      </div>
+      <Ladder advances={upcoming(s, now)} title="What Ripman could advance" sub="Intersect's real milestone payouts by the month they fall due" />
+    </div>
+  );
 }
 
 function WalletPicker({ wallets, disabled, onPick }: { wallets: Installed[]; disabled: boolean; onPick: (id: string) => Promise<void> }) {

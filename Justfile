@@ -83,6 +83,10 @@ clean:
 deploy network *flags:
     @just -f off-chain/Justfile deploy {{network}} {{flags}}
 
+# Read Intersect's real mainnet treasury contracts for the frontend's panel.
+intersect:
+    @just -f off-chain/Justfile intersect
+
 # The whole Ripman flow on a running local devnet, narrated step by step
 # (start one first: `just -f devnet/Justfile dev`).
 demo:
