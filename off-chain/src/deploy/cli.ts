@@ -1,4 +1,4 @@
-// `just deploy <devnet|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`
+// `just deploy <devnet|preview|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`
 //
 // Checks the configuration and the wallet first, then runs (or with
 // --dry-run, only builds) the deployment steps in ./deploy.ts, saving
@@ -13,9 +13,9 @@ import { connect } from "../chain.js";
 import { loadEnv, topupOnDevnet } from "../node.js";
 import { DEPLOY_NEEDS_LOVELACE, type Deployment, deploy, newDeployment } from "./deploy.js";
 import { allOk, checkChain, checkEnv, formatChecks } from "./preflight.js";
-import { renderTable, updateReadme } from "./table.js";
+import { README_NETWORKS, renderTable, updateReadme } from "./table.js";
 
-const TARGETS = ["devnet", "preprod"];
+const TARGETS = ["devnet", "preview", "preprod"];
 
 function arg(flag: string, fallback: number): number {
   const i = process.argv.indexOf(flag);
@@ -96,7 +96,7 @@ async function main() {
     return;
   }
   console.log(`\nSaved deployments/${target}.json`);
-  if (target === "preprod") {
+  if ((README_NETWORKS as readonly string[]).includes(target)) {
     updateReadme(resolve(process.cwd(), "..", "README.md"), result);
     console.log("Updated the deployment table in README.md");
   }

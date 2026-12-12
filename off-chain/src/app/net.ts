@@ -25,7 +25,7 @@ export type NetConfig =
 
 /** Demeter's Blockfrost-compatible API URL for `network`, keyed by `apiKey`. */
 export const demeterUrl = (network: PublicNetwork, apiKey: string) =>
-  `https://${apiKey.trim()}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
+  `https://${apiKey.trim()}.cardano-${network}.blockfrost-m1.dmtr.host/api/v0`;
 
 type Tip = { time: number; slot: number };
 
