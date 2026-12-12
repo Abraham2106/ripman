@@ -13,7 +13,7 @@ import { connect } from "../chain.js";
 import { loadEnv, topupOnDevnet } from "../node.js";
 import { DEPLOY_NEEDS_LOVELACE, type Deployment, deploy, newDeployment } from "./deploy.js";
 import { allOk, checkChain, checkEnv, formatChecks } from "./preflight.js";
-import { renderTable, updateReadme } from "./table.js";
+import { README_NETWORKS, renderTable, updateReadme } from "./table.js";
 
 const TARGETS = ["devnet", "preview", "preprod"];
 
@@ -96,7 +96,7 @@ async function main() {
     return;
   }
   console.log(`\nSaved deployments/${target}.json`);
-  if (target === "preprod") {
+  if ((README_NETWORKS as readonly string[]).includes(target)) {
     updateReadme(resolve(process.cwd(), "..", "README.md"), result);
     console.log("Updated the deployment table in README.md");
   }

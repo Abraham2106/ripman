@@ -81,9 +81,39 @@ and the provider's network before it builds anything. The milestone
 receivable is parameterized per vendor contract, so each vendor's instance
 is made when its contract is funded.
 
-<!-- deployments:start -->
+### Preprod
+
+<!-- deployments:preprod:start -->
 Not deployed to preprod yet.
-<!-- deployments:end -->
+<!-- deployments:preprod:end -->
+
+### Preview
+
+`just deploy preview` runs the same steps on the preview testnet (magic 2)
+and writes `deployments/preview.json`.
+
+<!-- deployments:preview:start -->
+Network: preview. Cap: 150 ada per 60 min (example values).
+FAKE: the demo treasury is our own instance of Intersect's treasury validators, holding test ada, with Fund open to anyone. On mainnet the treasury is Intersect's.
+Platform fee at settlement: 1% (a placeholder).
+
+| Script | | Value |
+|---|---|---|
+| Settings instance (ContractsLibrary) | policy ID | `d3357eecdf72a0d356099365316a074ba91b0bd05a6933cebb71bf0f` |
+|  | address | `addr_test1wrfn2lhvmae2p56kpxfk2vt2qa96jxct6pdxjv7whdcm7rc2452r9` |
+| Claim vault | script hash | `baeca4c2edec3f18bcb9cdac2f050ba681457dedb054e3f9619d79f3` |
+|  | address | `addr_test1wzawefxzahkr7x9uh8x6ctc9pwngz3taakc9fclevxwhnucw6xe4j` |
+| Vault meter | policy ID | `3053c9706ea1654cc8edad95fca8eccaeddb70306753464107671e89` |
+| Vault delivery logic | script hash | `56b85300460e99a366d40993a993ef7a0d8ca449fe341532b63033c2` |
+|  | reward address | `stake_test17ptts5cqgc8fngmx6sye82vnaaaqmr9yf8lrg9fjkccr8ssu9rcak` |
+| Claim offer | script hash | `6fab4460e5d2eb1ef83c3cb36965a2fb7a794a6df42bcc5e641fd7da` |
+|  | address | `addr_test1wph6k3rquhfwk8hc8s7tx6t95tah5722dh6zhnz7vs0a0ksr646jx` |
+| Demo treasury registry (FAKE treasury, see below) | policy ID | `5634af55b0bcac399756a4d44d254c0bc392ee3e1746ba7aecf18689` |
+| Demo treasury | script hash | `aa80048c9b211353dd21e2a938665e117c05ef51e7748f9dae35dc86` |
+|  | address | `addr_test1xz4gqpyvnvs3x57ay832jwrxtcghcp0028nhfrua4c6aep42sqzgexepzdfa6g0z4yuxvhs30sz77508wj8emt34mjrq8pvrj2` |
+| Demo vendor contracts | script hash | `f65c0195220fa2183b9e31a99946445b8117b6e33e66dab632bd9b3d` |
+|  | address | `addr_test1xrm9cqv4yg86yxpmncc6nx2xg3dcz9akuvlxdk4kx27ek00ktsqe2gs05gvrh8334xv5v3zmsytmdce7vmdtvv4anv7sykcw20` |
+<!-- deployments:preview:end -->
 
 ## Architecture
 
