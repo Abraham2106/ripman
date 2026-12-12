@@ -44,8 +44,12 @@ process.on("unhandledRejection", (e) => {
   console.error(String(e?.stack ?? "").split("\n").slice(1, 4).map((l) => l.slice(0, 200)).join("\n"));
   process.exit(1);
 });
-const { ripman } = await openSession("");
+const { ripman, live } = await openSession("");
 ok(`browser build opened the devnet deployment (treasury ${ripman.deployment.scripts.treasury.treasuryAddress.slice(0, 20)}…)`);
+const tip = await live.tip();
+const meter = await live.meter();
+const events = await live.activity(10);
+ok(`browser build read the live desk: block ${tip.height}, ${Number(meter.spent) / 1e6} of ${Number(meter.cap) / 1e6} ada out this window, ${events.length} recent action(s)`);
 const before = await ripman.advances();
 ok(`read ${before.length} advance(s), ${(await ripman.listings()).length} listing(s), ${(await ripman.settlements()).length} settlement(s)`);
 

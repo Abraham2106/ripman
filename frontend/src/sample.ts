@@ -6,7 +6,7 @@ import type { app } from "ripman-off-chain";
 import type { Session } from "./chain";
 import type { Snapshot } from "./types";
 
-export const SAMPLE = import.meta.env.DEV && new URLSearchParams(location.search).has("sample");
+export const SAMPLE = import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).has("sample");
 
 const DAY = 86_400_000;
 const ME = "addr_test1qsample0wallet0000000000000000000000000000000000000x7k2p";
@@ -32,7 +32,15 @@ export function sampleSnapshot(): Snapshot {
     { utxo: utxo(5), unit: "c5", seller: ME, price: 7_140_000_000n },
   ] as unknown as app.Listing[];
   const settlements = [{ utxo: utxo(6), unit: "c0", lovelace: 9_400_000_000n }] as unknown as app.Settlement[];
-  return { advances, listings, settlements, mine: ["c3", "c0"], treasury: 412_380_000_000n, at: Date.now() };
+  const now = Date.now();
+  const ev = (kind: app.EventKind, ada: number, minsAgo: number, unit?: string) =>
+    ({ hash: `sample${kind}${minsAgo}`.padEnd(64, "0"), time: now - minsAgo * 60_000, height: 1000 - minsAgo, kind, lovelace: BigInt(ada * 1e6), unit });
+  const events = [
+    ev("bought", 10_620, 3, "c7"), ev("listed", 10_620, 9, "c7"), ev("delivered", 9_400, 26), ev("settled", 9_400, 31),
+    ev("listed", 17_280, 58, "c2"), ev("opened", 34_000, 75),
+  ];
+  const meter = { windowStart: now - 22 * 60_000, spent: 9_400_000_000n, cap: 15_000_000_000n, window: 3_600_000 };
+  return { advances, listings, settlements, mine: ["c3", "c0"], treasury: 412_380_000_000n, meter, events, at: now };
 }
 
 /** A session whose reads are the sample and whose every action refuses. */
@@ -40,7 +48,16 @@ export function sampleSession(network: string): Session {
   const deployment = { fee: { bps: 50 }, scripts: { treasury: { treasuryAddress: "addr_test1wsample0treasury000000000000000000000000000q3m" } } };
   const refuse = () => Promise.reject(new Error("Sample data: connect to a network to act."));
   const ripman = new Proxy({ deployment }, { get: (t, k) => (k in t ? t[k as keyof typeof t] : refuse) });
-  return { ripman: ripman as unknown as app.Ripman, network };
+  const start = Date.now();
+  const live = {
+    tip: async () => {
+      const n = Math.floor((Date.now() - start) / 20_000);
+      return { height: 3_140_000 + n, slot: 0, epoch: 512, time: start + n * 20_000, hash: "" };
+    },
+    meter: refuse,
+    activity: refuse,
+  };
+  return { ripman: ripman as unknown as app.Ripman, network, live };
 }
 
 export const SAMPLE_ADDRESS = ME;

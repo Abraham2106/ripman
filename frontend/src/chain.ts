@@ -8,7 +8,23 @@ import { app } from "ripman-off-chain";
 
 import { deploymentFor, INDEXER_URL, NETWORK } from "./config";
 
-export type Session = { ripman: app.Ripman; network: string };
+/** The live reads: the chain's tip, the vault's meter and the app's recent transactions. */
+export type Live = {
+  tip(): Promise<app.Tip>;
+  meter(): Promise<app.MeterState | undefined>;
+  activity(limit?: number): Promise<app.ChainEvent[]>;
+};
+
+export type Session = { ripman: app.Ripman; network: string; live: Live };
+
+function liveOf(ripman: app.Ripman): Live {
+  const activity = new app.Activity(ripman);
+  return {
+    tip: () => app.tip(ripman),
+    meter: () => app.meterState(ripman),
+    activity: (limit) => activity.recent(limit),
+  };
+}
 
 /** Open the app on this page's network. `apiKey` is needed off a devnet. */
 export async function openSession(apiKey: string): Promise<Session> {
@@ -24,7 +40,8 @@ export async function openSession(apiKey: string): Promise<Session> {
     config = { kind: "blockfrost", url: app.demeterUrl(network, apiKey), network };
   }
   const net = await app.openNet(config);
-  return { ripman: new app.Ripman(net, deployment), network: NETWORK };
+  const ripman = new app.Ripman(net, deployment);
+  return { ripman, network: NETWORK, live: liveOf(ripman) };
 }
 
 export type Connected = { wallet: app.Wallet; address: string };

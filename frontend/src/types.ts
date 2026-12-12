@@ -10,6 +10,10 @@ export type Snapshot = {
   settlements: app.Settlement[];
   mine: string[];
   treasury: bigint;
+  /** The vault's forward-path meter, when the deployment has one on chain. */
+  meter?: app.MeterState;
+  /** The app's recent transactions, newest first. */
+  events: app.ChainEvent[];
   at: number;
 };
 
