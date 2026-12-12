@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1230" />
     <title>Ripman</title>
+    <!-- The page is drawn by script, so the browser would only ask for the
+         display face after the bundle ran; fetch it alongside instead, so the
+         headline sets in Mona Sans the first time and never reflows. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-italic.woff2" />
   </head>
   <body>
     <div id="root"></div>

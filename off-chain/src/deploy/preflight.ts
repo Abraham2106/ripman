@@ -52,12 +52,13 @@ export async function checkChain(target: string, chain: Chain, deployer: string,
     });
     return checks;
   }
-  if (target === "preprod") {
+  if (target === "preprod" || target === "preview") {
     const magic = await chain.magic();
+    const want = target === "preprod" ? PREPROD_MAGIC : 2;
     checks.push(
-      magic === PREPROD_MAGIC
-        ? { ok: true, what: "the provider is on preprod (network magic 1)" }
-        : { ok: false, what: `the provider is on preprod (it reports magic ${magic ?? "unknown"})`, fix: "use a Demeter key made for preprod" },
+      magic === want
+        ? { ok: true, what: `the provider is on ${target} (network magic ${want})` }
+        : { ok: false, what: `the provider is on ${target} (it reports magic ${magic ?? "unknown"})`, fix: `use a Demeter key made for ${target}` },
     );
   }
   checks.push(

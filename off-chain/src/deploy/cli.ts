@@ -1,4 +1,4 @@
-// `just deploy <devnet|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`
+// `just deploy <devnet|preview|preprod> [--dry-run] [--cap-ada N] [--window-min N] [--apply-delay-s N] [--treasury-ada N] [--fee-bps N]`
 //
 // Checks the configuration and the wallet first, then runs (or with
 // --dry-run, only builds) the deployment steps in ./deploy.ts, saving
@@ -15,7 +15,7 @@ import { DEPLOY_NEEDS_LOVELACE, type Deployment, deploy, newDeployment } from ".
 import { allOk, checkChain, checkEnv, formatChecks } from "./preflight.js";
 import { renderTable, updateReadme } from "./table.js";
 
-const TARGETS = ["devnet", "preprod"];
+const TARGETS = ["devnet", "preview", "preprod"];
 
 function arg(flag: string, fallback: number): number {
   const i = process.argv.indexOf(flag);

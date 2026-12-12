@@ -1,39 +1,686 @@
+/* Ripman: a sober ledger on stone paper, with one classical print as its signature. */
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1d2330;
-  background: #f6f5f1;
-  --line: #d8d5cc;
-  --accent: #1f5f8b;
+  --paper: #eeede8;
+  --panel: #f7f7f4;
+  --sand: #d9cfba;
+  --ink: #0b1230;
+  --cobalt: #2236d1;
+  --pale: #a9b4ec;
+  --muted: #5b6178;
+  --body: #2a3150;
+  --red: #b3261e;
+  --line: rgba(11, 18, 48, 0.16);
+  --line-strong: rgba(11, 18, 48, 0.42);
+  /* On ink: the chart pair, validated for colour-blind separation on --ink
+     (cobalt lifted to read on the dark, and the sand turned to brass). */
+  --cobalt-lit: #6f82ff;
+  --brass: #c0943a;
+  --ink-2: #131b3d;
+  --ink-line: rgba(169, 180, 236, 0.18);
+  /* Product objects (the term sheet, the desk, the ticket) sit on the page
+     like paper on a desk: a little rounder and lifted. The page stays square. */
+  --r: 6px;
+  --lift: 0 1px 0 rgba(11, 18, 48, 0.04), 0 18px 40px -22px rgba(11, 18, 48, 0.35);
+
+  /* The GitHub family. Mona Sans carries display and text (its width axis
+     does the work a second typeface would); Hubot Sans is the label voice;
+     Xenon, the slab mono, sets every figure; Neon sets code-like text. */
+  --sans: "Mona Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --label: "Hubot Sans Variable", "Mona Sans Variable", sans-serif;
+  --figure: "Monaspace Xenon", ui-monospace, Menlo, monospace;
+  --mono: "Monaspace Neon", ui-monospace, Menlo, monospace;
+
+  /* Motion. Crisp and short: this is a ledger, not a show. The only long
+     moves are the prints, which run once. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --press: 140ms;
+
+  --gutter: clamp(20px, 4vw, 56px);
+  --max: 1240px;
+
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
-main { max-width: 920px; margin: 0 auto; padding: 24px 20px 64px; }
-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 28px; }
-h2 { font-size: 17px; margin: 28px 0 8px; }
-.badge { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
-.addr, .mono { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; }
-.addr { margin-left: auto; }
-.wallets { margin-left: auto; display: flex; gap: 6px; }
-.lede { font-size: 17px; }
-.fake { background: #fff4d6; border: 1px solid #e8cf86; padding: 8px 12px; border-radius: 6px; font-size: 14px; }
-.error { background: #fde8e6; border: 1px solid #e6a39b; padding: 8px 12px; border-radius: 6px; }
-.busy { color: var(--accent); }
-.muted { color: #6b7080; font-size: 14px; }
-nav { display: flex; gap: 6px; margin-top: 20px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-nav button { text-transform: capitalize; }
-nav button.on { background: var(--accent); color: white; border-color: var(--accent); }
-nav button:last-child { margin-left: auto; }
-button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); background: white; border-radius: 6px; cursor: pointer; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: var(--accent); color: white; border-color: var(--accent); }
-input { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
-.row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 8px 0; }
-.row label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+::selection { background: var(--cobalt); color: var(--panel); }
+section[id] { scroll-margin-top: 24px; }
+
+/* One focus mark everywhere a keyboard can land: a cobalt rule, off the edge. */
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+input:focus-visible { outline-offset: -1px; }
+
+/* Paper has a tooth: a faint grain over everything, under the content. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.04  0 0 0 0 0.07  0 0 0 0 0.19  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+#root { position: relative; z-index: 1; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
+.num { font-family: var(--figure); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.pixel { image-rendering: pixelated; }
+
+/* ---------- Test-ada strip ---------- */
+
+.strip {
+  background: var(--ink);
+  color: var(--pale);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 0;
+}
+.strip b { color: var(--panel); font-weight: 500; margin-right: 10px; }
+
+/* ---------- Bar ---------- */
+
+.bar { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.mark { display: flex; align-items: baseline; gap: 12px; text-decoration: none; }
+.mark strong { font-family: var(--sans); font-stretch: 125%; font-weight: 640; font-size: 22px; letter-spacing: -0.03em; line-height: 1; }
+.mark span { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.bar nav { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+.bar nav a { text-decoration: none; color: var(--muted); transition: color 150ms ease; }
+.net { font-family: var(--mono); font-size: 12px; display: inline-flex; align-items: center; gap: 7px; }
+.net::before { content: ""; width: 7px; height: 7px; background: var(--cobalt); }
+.who { font-family: var(--mono); font-size: 12px; padding: 7px 10px; border: 1px solid var(--line-strong); white-space: nowrap; }
+.wallets { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- Buttons and fields ---------- */
+
+button, .btn {
+  position: relative;
+  font: 500 14px/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 10px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform var(--press) var(--ease-out);
+}
+/* Press: the control gives under the finger, and comes back fast. */
+button:active:not(:disabled), .btn:active { transform: scale(0.97); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button.primary, .btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.quiet { border-color: transparent; padding-left: 0; padding-right: 0; color: var(--muted); }
+button img { width: 16px; height: 16px; }
+
+.arrow { display: inline-block; font-family: var(--mono); font-weight: 400; transition: transform 200ms var(--ease-out); }
+
+/* Hover only where there is a pointer that hovers: a tap must not leave a stuck state. */
+@media (hover: hover) and (pointer: fine) {
+  .bar nav a:hover { color: var(--ink); }
+  button:hover:not(:disabled), .btn:hover { border-color: var(--ink); }
+  button.primary:hover:not(:disabled), .btn.primary:hover { background: var(--cobalt); border-color: var(--cobalt); }
+  button.quiet:hover:not(:disabled) { color: var(--ink); border-color: transparent; }
+  /* The arrow leans the way the link goes. */
+  .btn:hover .arrow.down { transform: translateY(2px); }
+  .btn:hover .arrow.out { transform: translate(2px, -2px); }
+  button:hover:not(:disabled) .arrow.right { transform: translateX(3px); }
+  .foot a:hover { color: var(--pale); }
+}
+
+/* A button at work. Its label keeps its place (so the button keeps its width)
+   and only gives way to three pixel marks if the work outlasts a blink. */
+.act .dots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; opacity: 0; pointer-events: none; }
+.act .dots i { width: 4px; height: 4px; background: currentColor; opacity: 0.25; }
+.act-label { display: inline-flex; align-items: center; gap: 8px; }
+.act[data-pending] { opacity: 1; cursor: progress; }
+.act[data-pending]:not(.quiet) .act-label { animation: vanish 0s 140ms forwards; }
+.act[data-pending]:not(.quiet) .dots { animation: appear 0s 140ms forwards; }
+.act[data-pending] .dots i { animation: tick 840ms steps(1, end) 140ms infinite; }
+.act[data-pending] .dots i:nth-child(2) { animation-delay: 420ms; }
+.act[data-pending] .dots i:nth-child(3) { animation-delay: 700ms; }
+.act[data-pending] .arrow.spin { animation: spin 700ms linear infinite; }
+@keyframes vanish { to { opacity: 0; } }
+@keyframes appear { to { opacity: 1; } }
+@keyframes tick { 0% { opacity: 1; } 33% { opacity: 0.25; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+input {
+  font: 15px var(--figure);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 9px 10px;
+  min-width: 0;
+  transition: border-color 150ms ease;
+}
+input::placeholder { color: var(--muted); opacity: 0.7; }
+input:focus { outline: 2px solid var(--cobalt); outline-offset: -1px; }
+@media (hover: hover) and (pointer: fine) { input:hover { border-color: var(--ink); } }
+label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--gutter);
+  align-items: end;
+  padding: clamp(56px, 9vw, 120px) 0 0;
+  margin-bottom: 48px;
+}
+.kicker { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cobalt); margin: 0 0 22px; }
+.hero h1 {
+  font-family: var(--sans);
+  font-stretch: 125%;
+  font-weight: 280;
+  font-size: clamp(46px, 6.6vw, 96px);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  margin: 0;
+  text-wrap: balance;
+}
+.hero h1 em { font-style: italic; font-weight: 520; font-stretch: 100%; color: var(--cobalt); }
+.hero .lede { font-size: 19px; line-height: 1.45; max-width: 31em; margin: 30px 0 34px; color: var(--body); text-wrap: pretty; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 72px; }
+
+/* The plate: a sand block the print stands in and breaks out of. */
+.plate { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; margin: 0; }
+.plate .ground {
+  position: relative;
+  background: var(--sand);
+  height: 74%;
+  min-height: 320px;
+  background-image: repeating-linear-gradient(0deg, rgba(11, 18, 48, 0.05) 0 1px, transparent 1px 4px);
+}
+.plate .print {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  overflow: hidden;
+}
+.plate img { width: 100%; clip-path: inset(0 0 100% 0); }
+/* A museum label, set up the left edge of the plate, clear of the statue. */
+.plate figcaption {
+  position: absolute;
+  left: 10px;
+  bottom: 12px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0;
+}
+
+/* The print comes off the press once its image is here: line by line from the
+   top, with a cobalt head riding the edge, then the caption is set. Stepped,
+   not eased, because a print head moves in passes. */
+.plate[data-inked] img { animation: print 1.4s steps(28, end) 0.1s both; }
+.plate[data-inked] .print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-bottom: 2px solid var(--cobalt);
+  transform: translateY(-100%);
+  animation:
+    head 1.4s steps(28, end) 0.1s both,
+    lift 220ms var(--ease-out) 1.5s forwards;
+}
+.plate[data-inked] figcaption { animation: appear 300ms ease 1.45s forwards; }
+@keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes head { to { transform: translateY(0); } }
+@keyframes lift { to { opacity: 0; } }
+
+/* ---------- Term sheet (hero) ---------- */
+
+/* The product, shown before it is explained: the best claim on the market
+   right now, set as a term sheet laid over the print. */
+.sheet {
+  position: absolute;
+  z-index: 2;
+  right: -28px;
+  bottom: -40px;
+  width: min(300px, 76%);
+  padding: 16px 18px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+  font-size: 13px;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: settle 520ms var(--ease-out) 650ms forwards;
+}
+@keyframes settle { to { opacity: 1; transform: none; } }
+.sheet header { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.sheet .tag { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--panel); background: var(--ink); padding: 3px 6px 2px; border-radius: 2px; }
+.sheet .lbl { margin: 14px 0 2px; color: var(--muted); font-size: 12px; }
+.sheet .big { margin: 0; font-family: var(--figure); font-size: 34px; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sheet .big small, .sheet dd small { font-size: 12px; color: var(--muted); margin-left: 5px; letter-spacing: 0; }
+.sheet dl { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 0 0; border-top: 1px solid var(--line); }
+.sheet dl div { padding: 9px 0 8px; border-bottom: 1px solid var(--line); }
+.sheet dl div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--line); }
+.sheet dt { color: var(--muted); font-size: 11.5px; }
+.sheet dd { margin: 2px 0 0; font-family: var(--figure); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hot { color: var(--cobalt); }
+/* Twelve cells, a month each: the months that run before maturity, then the month it pays. */
+.sheet .ruler { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 14px 0 6px; }
+.sheet .ruler i { height: 8px; background: rgba(11, 18, 48, 0.09); }
+.sheet .ruler i.run { background: var(--pale); }
+.sheet .ruler i.due { background: var(--cobalt); }
+.sheet .foot-note { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.sheet .pol { margin: 10px 0 0; padding-top: 9px; border-top: 1px dashed var(--line); font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+
+/* ---------- Market band ---------- */
+
+/* The figures that matter, on ink, the way a terminal shows them: one
+   headline number, four that qualify it, and the schedule behind them. */
+.market { position: relative; margin-top: 88px; background: var(--ink); color: var(--panel); padding: 64px 0 40px; overflow: hidden; }
+.market::before {
+  /* A faint dot grid: the same pixel the prints are made of. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(169, 180, 236, 0.13) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(180deg, #000, transparent 70%);
+  pointer-events: none;
+}
+.market .wrap { position: relative; }
+.market-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); align-items: end; }
+.market .lbl { margin: 0 0 10px; font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--pale); }
+.market .big { margin: 0; font-family: var(--figure); font-size: clamp(48px, 6vw, 84px); letter-spacing: -0.05em; line-height: 0.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market .big small { font-size: 0.26em; letter-spacing: 0; color: var(--pale); margin-left: 10px; }
+.market .stamp { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-family: var(--mono); font-size: 11.5px; color: rgba(169, 180, 236, 0.75); }
+.dot { width: 7px; height: 7px; background: rgba(169, 180, 236, 0.4); flex: none; }
+.dot.live { background: var(--brass); animation: blink 2.4s steps(1, end) infinite; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--ink-line); }
+.stats div { padding: 16px 16px 0 0; }
+.stats div + div { padding-left: 16px; border-left: 1px solid var(--ink-line); }
+.stats dt { font-size: 12.5px; color: var(--pale); }
+.stats dd { margin: 8px 0 0; font-family: var(--figure); font-size: clamp(20px, 2vw, 26px); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats dd small, .stats p small { font-size: 12px; color: var(--pale); margin-left: 4px; letter-spacing: 0; }
+.stats dd.hot { color: var(--brass); }
+.stats p { margin: 6px 0 0; font-family: var(--mono); font-size: 11px; color: rgba(169, 180, 236, 0.7); }
+
+/* The payout ladder: a stacked bar per month, listed for sale on top. */
+.ladder { margin: 56px 0 0; }
+.ladder figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 18px; }
+.ladder .t { font-family: var(--sans); font-stretch: 112%; font-weight: 560; font-size: 17px; letter-spacing: -0.02em; }
+.ladder .s { font-size: 13px; color: var(--pale); }
+.ladder .key { display: flex; gap: 16px; margin-left: auto; font-size: 12.5px; color: var(--pale); }
+.ladder .key span { display: inline-flex; align-items: center; gap: 7px; }
+.k-listed, .k-open { display: inline-block; width: 9px; height: 9px; border-radius: 1px; }
+.k-listed { background: var(--brass); }
+.k-open { background: var(--cobalt-lit); }
+.plot { position: relative; height: 188px; padding-right: 40px; }
+.plot .grid { position: absolute; inset: 0 0 26px 0; pointer-events: none; }
+/* Three recessive rules (0, half, top), their values in the right margin. */
+.plot .grid span { position: absolute; left: 0; right: 0; height: 0; font-family: var(--mono); font-size: 10.5px; line-height: 0; text-align: right; color: rgba(169, 180, 236, 0.6); }
+.plot .grid span::before { content: ""; position: absolute; left: 0; right: 40px; border-top: 1px dashed var(--ink-line); }
+.plot .grid span:last-child::before { border-top: 0; }
+.cols { position: absolute; inset: 0 40px 0 0; display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.cols li { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; outline-offset: 4px; }
+.cols li:focus-visible { outline-color: var(--pale); }
+.cols .bar { position: relative; flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; margin-bottom: 26px; border-bottom: 1px solid rgba(169, 180, 236, 0.45); }
+.cols .bar { align-items: center; }
+.cols .seg { display: block; width: min(100%, 26px); min-height: 2px; transition: opacity 150ms ease; }
+.cols .seg.open { background: var(--cobalt-lit); }
+.cols .seg.listed { background: var(--brass); border-radius: 2px 2px 0 0; }
+.cols .seg.open:last-child { border-radius: 2px 2px 0 0; }
+.cols:has(li[data-on]) li:not([data-on]) .seg { opacity: 0.45; }
+.cols .m { position: absolute; left: 0; right: 0; bottom: 0; font-family: var(--mono); font-size: 10.5px; color: rgba(169, 180, 236, 0.75); text-align: center; line-height: 18px; }
+.tip {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% - 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 190px;
+  padding: 10px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+  pointer-events: none;
+}
+.cols li:first-child .tip, .cols li:nth-child(2) .tip { left: 0; transform: none; }
+.cols li:nth-last-child(-n+2) .tip { left: auto; right: 0; transform: none; }
+.tip b { display: block; margin-bottom: 6px; font-weight: 600; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; font-family: var(--figure); font-variant-numeric: tabular-nums; }
+.tip .row > span:first-child { display: inline-flex; align-items: center; gap: 6px; font-family: var(--sans); color: var(--muted); }
+.tip .dim { color: var(--muted); }
+.facts-row { display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; margin: 34px 0 0; padding: 18px 0 0; border-top: 1px solid var(--ink-line); font-family: var(--mono); font-size: 11.5px; color: rgba(169, 180, 236, 0.8); }
+.facts-row li { display: inline-flex; align-items: center; gap: 9px; }
+.facts-row li::before { content: ""; width: 5px; height: 5px; background: var(--cobalt-lit); }
+
+/* ---------- How it works ---------- */
+
+.how { padding: clamp(96px, 12vw, 160px) 0 40px; }
+.how h2, .console h2.title {
+  font-family: var(--sans);
+  font-stretch: 118%;
+  font-weight: 330;
+  font-size: clamp(38px, 4.6vw, 60px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0;
+  max-width: 13em;
+  text-wrap: balance;
+}
+/* The rails: where the money goes, node to node, the edge naming what moves. */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 44px 0 0; padding: 0; counter-reset: rail; }
+.flow li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.flow .node {
+  position: relative;
+  z-index: 1;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 11px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.flow .node.hot { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.flow li:not(:last-child)::after {
+  /* The rail to the next node: a dashed line ending in a mark. */
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 0;
+  right: 12px;
+  border-top: 1px dashed var(--line-strong);
+}
+.flow li:not(:last-child)::before { content: "→"; position: absolute; top: 8px; right: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.flow .edge { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-left: 2px; }
+.flow .edge.back { color: var(--cobalt); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 56px; }
+.step { border-left: 1px solid var(--line); padding: 0 28px 0 22px; }
+.step:nth-child(2) { margin-top: 64px; }
+.step:nth-child(3) { margin-top: 128px; }
+.step img { width: 74%; margin: 0 0 18px -6px; }
+.step .n { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cobalt); }
+.step h3 { font-family: var(--sans); font-stretch: 112%; font-weight: 560; font-size: 23px; letter-spacing: -0.025em; margin: 6px 0 10px; }
+.step p { margin: 0; color: var(--body); max-width: 24em; }
+
+/* The three role prints come off the same press as the hero's, once, when the
+   row first scrolls in. The step down the page sets the order; the gaps
+   shrink so it reads as one pass, not a queue. */
+.steps[data-print="wait"] img { clip-path: inset(0 0 100% 0); }
+.steps[data-print="run"] img { animation: print 760ms steps(16, end) both; }
+.steps[data-print="run"] .step:nth-child(2) img { animation-delay: 120ms; }
+.steps[data-print="run"] .step:nth-child(3) img { animation-delay: 200ms; }
+
+/* ---------- Console ---------- */
+
+.console { padding: clamp(80px, 10vw, 140px) 0 0; }
+.console-head { display: flex; align-items: end; justify-content: space-between; gap: 12px 48px; flex-wrap: wrap; }
+.console-head .sub { margin: 0; max-width: 30em; color: var(--body); }
+
+/* Segmented desks. The labels are set twice: ink on paper underneath, paper on
+   ink in a plate above, and the plate is clipped to the chosen desk. Sliding
+   the clip moves the plate and swaps the colours in one motion. */
+.tabs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; background: var(--panel); }
+.tabs button { border: 0; border-radius: 0; padding: 9px 18px; }
+.tabs button + button { box-shadow: inset 1px 0 var(--line-strong); }
+.tabs button:active:not(:disabled) { transform: none; }
+.tabs button:focus-visible { outline: none; }
+.tabs:has(button:focus-visible) { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+.tabs-ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--ink);
+  color: var(--panel);
+  pointer-events: none;
+  clip-path: inset(0 calc((2 - var(--at)) * 100% / 3) 0 calc(var(--at) * 100% / 3));
+  transition: clip-path 240ms var(--ease-in-out);
+}
+.tabs-ink span { display: flex; align-items: center; justify-content: center; font: 500 14px/1 var(--sans); white-space: nowrap; }
+.tabs[data-instant] .tabs-ink { transition: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tabs button:hover { background: rgba(11, 18, 48, 0.05); }
+}
+
+/* The desk is the product, so it is drawn as one: a panel with its own bar. */
+.desk { margin-top: 32px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--lift); overflow: clip; }
+.desk-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 14px 12px 12px; border-bottom: 1px solid var(--line); background: rgba(238, 237, 232, 0.6); }
+.desk-title { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-left: 6px; }
+.desk-meta { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.desk-meta .when { font-variant-numeric: tabular-nums; }
+.desk-meta .act { font-size: 13px; padding-top: 6px; padding-bottom: 6px; }
+.desk-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+.pane { padding: 28px 32px 40px; min-width: 0; }
+.side { border-left: 1px solid var(--line); padding: 28px 24px 40px; background: rgba(238, 237, 232, 0.45); }
+.pane h3 { font-family: var(--sans); font-stretch: 112%; font-weight: 560; font-size: 22px; letter-spacing: -0.025em; margin: 0 0 8px; }
+.pane h3 ~ h3 { margin-top: 52px; }
+.pane > p, .pane .sub { margin: 0 0 20px; color: var(--body); max-width: 38em; }
+.need { font-family: var(--mono); font-size: 12px; color: var(--cobalt); margin: 0 0 18px; }
+.need::before { content: "→ "; }
+.tally { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.tally b { font-family: var(--figure); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tally b.hot { color: var(--cobalt); }
+td.num { font-family: var(--figure); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .quote { display: block; margin-top: 6px; font-family: var(--mono); font-size: 11px; color: var(--cobalt); text-align: right; white-space: nowrap; }
+.empty { color: var(--muted); font-size: 14px; padding: 16px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); margin: 0; }
+
+.rows { display: grid; gap: 12px; }
+.row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.row .field input[type="datetime-local"] { width: 230px; }
+.row .field input[inputmode] { width: 150px; }
+.row .idx { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 26px; padding-bottom: 11px; }
+.actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
 table { border-collapse: collapse; width: 100%; }
-td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
-td input { width: 110px; margin-right: 6px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.stats div { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-.stats dt { font-size: 13px; color: #6b7080; }
-.stats dd { margin: 4px 0 0; font-size: 20px; }
-.log ul { list-style: none; padding: 0; font-family: ui-monospace, monospace; font-size: 13px; }
-form { display: flex; gap: 8px; }
+th { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); text-align: left; padding: 0 0 10px 24px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+td { padding: 14px 0 14px 24px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
+th:first-child, td:first-child { padding-left: 0; }
+td.r, th.r { text-align: right; }
+/* The status column takes the slack, so figure columns hug their figures. */
+td.state, td.grow { width: 100%; }
+/* Figures right-aligned on tabular digits, so thousands sit over thousands. */
+td.amt { font-family: var(--figure); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.amt small { font-size: 12px; color: var(--muted); margin-left: 5px; }
+td.off { font-family: var(--figure); font-variant-numeric: tabular-nums; color: var(--cobalt); font-weight: 500; }
+td .inline { display: flex; gap: 6px; justify-content: flex-end; }
+td .inline input { width: 120px; padding: 7px 8px; font-size: 14px; }
+td button { padding: 7px 12px; }
+.state { font-size: 13px; color: var(--muted); }
+.state.ready { color: var(--cobalt); }
+
+.connect { max-width: 34em; }
+.connect form { display: flex; gap: 8px; margin: 14px 0 0; }
+.connect input { flex: 1; }
+.connect .notice { margin: 14px 0 0; }
+
+.notice { font-size: 14px; padding: 12px 14px; margin: 0 0 18px; border-left: 3px solid; }
+.notice.error { border-color: var(--red); background: rgba(179, 38, 30, 0.06); color: #6d1712; }
+.notice.sample { border-color: var(--sand); background: rgba(217, 207, 186, 0.35); }
+
+.side h4 { font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; }
+.side h4 ~ h4 { margin-top: 32px; }
+.log { list-style: none; padding: 0; margin: 0; font: 12px/1.5 var(--mono); }
+.log li { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.log time { color: var(--muted); display: block; }
+.facts { margin: 0; font-size: 13px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-family: var(--mono); text-align: right; word-break: break-all; }
+
+/* ---------- Status ticket ---------- */
+
+/* A slip of ink at the foot of the content column. It rises in, and leaves
+   faster than it came, the way it came. Transitions, not keyframes, so a new
+   state mid-move turns it around from where it is. */
+.ticket {
+  border-radius: var(--r);
+  position: fixed;
+  z-index: 20;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: max(16px, calc((100vw - var(--max)) / 2 + var(--gutter)));
+  width: min(420px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 2px;
+  box-shadow: 0 18px 40px -18px rgba(11, 18, 48, 0.55);
+  opacity: 0;
+  transform: translateY(calc(100% + 24px));
+  pointer-events: none;
+  transition: transform 200ms var(--ease-out), opacity 160ms ease;
+}
+.ticket[data-open] { opacity: 1; transform: none; pointer-events: auto; transition-duration: 320ms, 200ms; }
+.ticket .mk { flex: none; width: 8px; height: 8px; margin-top: 4px; background: var(--pale); }
+.ticket[data-kind="busy"] .mk { animation: blink 900ms steps(1, end) infinite; }
+.ticket[data-kind="error"] .mk { background: #ff6b5e; }
+.ticket div { flex: 1; min-width: 0; }
+.ticket b { display: block; font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--pale); margin-bottom: 3px; }
+.ticket[data-kind="error"] b { color: #ff8f85; }
+.ticket p { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.ticket .x { color: var(--pale); padding: 2px 2px 2px 6px; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .ticket .x:hover:not(:disabled) { color: var(--panel); } }
+.ticket :focus-visible { outline-color: var(--pale); }
+@keyframes blink { 50% { opacity: 0.2; } }
+
+/* ---------- Footer ---------- */
+
+.foot { position: relative; margin-top: clamp(96px, 12vw, 160px); background: var(--ink); color: var(--pale); overflow: hidden; }
+.foot .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); padding-top: 72px; padding-bottom: 64px; }
+.foot img { position: absolute; right: -4%; bottom: -2px; width: min(62%, 760px); opacity: 0.9; }
+.foot p { margin: 0 0 14px; max-width: 30em; font-size: 14px; }
+.foot strong { font-family: var(--sans); font-stretch: 125%; font-weight: 640; font-size: 40px; letter-spacing: -0.04em; color: var(--panel); display: block; line-height: 1; margin-bottom: 22px; }
+.foot a { color: var(--panel); transition: color 150ms ease; }
+.foot .muted { color: rgba(169, 180, 236, 0.6); }
+.foot .links { display: flex; gap: 20px; font-family: var(--mono); font-size: 12px; margin-top: 26px; }
+.foot :focus-visible { outline-color: var(--pale); }
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 920px) {
+  .hero { grid-template-columns: 1fr; }
+  /* The ground gets a real height here (74% of an auto height is nothing),
+     with headroom above it for the statue to break out into. */
+  .plate { min-height: 0; padding-top: 150px; }
+  .plate .ground { height: 340px; min-height: 0; }
+  .plate .print { width: min(92%, 330px); }
+  .ctas { padding-bottom: 24px; }
+  .sheet { position: relative; right: auto; bottom: auto; width: min(340px, 92%); margin: -64px 0 0 auto; }
+  .plate figcaption { position: static; order: 3; margin-top: 12px; writing-mode: horizontal-tb; transform: none; }
+  .market-top { grid-template-columns: 1fr; gap: 36px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .stats div:nth-child(n+3) { border-top: 1px solid var(--ink-line); padding-bottom: 16px; }
+  .stats div:nth-child(-n+2) { padding-bottom: 16px; }
+  .flow { grid-template-columns: 1fr 1fr; row-gap: 22px; }
+  .flow li:nth-child(2)::after, .flow li:nth-child(2)::before { display: none; }
+  .steps { grid-template-columns: 1fr; gap: 48px; }
+  .step:nth-child(n) { margin-top: 0; }
+  .step img { width: 48%; }
+  .desk-body { grid-template-columns: 1fr; }
+  .side { border-left: 0; border-top: 1px solid var(--line); }
+  .bar nav { display: none; }
+  .bar .net { margin-left: auto; }
+  .foot .wrap { grid-template-columns: 1fr; }
+  .foot img { position: static; width: 100%; margin-top: 24px; }
+}
+
+@media (max-width: 640px) {
+  .bar { gap: 14px; }
+  .mark span, .bar .net { display: none; }
+  .bar > :last-child { margin-left: auto; }
+  .desk-bar { padding: 10px; }
+  .desk-bar .tabs { width: 100%; }
+  .desk-meta { width: 100%; justify-content: space-between; padding: 0 2px; }
+  .pane { padding: 22px 16px 32px; }
+  .side { padding: 22px 16px 28px; }
+  .market { padding-top: 48px; margin-top: 56px; }
+  .ladder .key { margin-left: 0; }
+  .plot { padding-right: 30px; }
+  .plot .grid span::before { right: 30px; }
+  .cols { right: 30px; gap: 3px; }
+  .cols li:nth-child(even) .m { visibility: hidden; }
+  .tally { gap: 4px 16px; }
+  td .quote { text-align: left; }
+  .tabs button { padding: 12px 8px; }
+
+  /* 16px fields, so a phone doesn't zoom the page when one takes focus. */
+  input, td .inline input { font-size: 16px; }
+  .row .field input[type="datetime-local"], .row .field input[inputmode] { width: 100%; }
+  .row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px 8px; }
+  .row > :not(.idx) { grid-column: 2; }
+  .row > button { justify-self: start; }
+  .row .idx { grid-row: 1; }
+
+  /* Tables become entries: each row a short block of labelled figures, the
+     action at its right edge, so nothing runs off the screen. */
+  .pane thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pane table, .pane tbody { display: block; }
+  .pane tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .pane tbody { border-top: 1px solid var(--line-strong); }
+  .pane td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
+  .pane td.r { text-align: left; }
+  .pane td.state, .pane td.grow { width: auto; }
+  .pane td.state { grid-column: span 2; }
+  /* A row that also carries a yield has no room to spare: status takes one cell, so Buy shares the line. */
+  .pane tr:has(> td.off) td.state { grid-column: auto; }
+  .pane td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-family: var(--label); font-stretch: 80%; font-weight: 650; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; }
+  .pane td.go { grid-column: 3; justify-self: end; }
+  .pane td.go:empty { display: none; }
+  .pane td.ask { grid-column: 1 / -1; }
+  .pane td.ask .inline { justify-content: stretch; }
+  .pane td.ask .inline input { flex: 1; width: auto; }
+}
+
+/* ---------- Reduced motion ---------- */
+
+/* Fewer and gentler, not none: nothing travels or wipes, but the prints and
+   the ticket still fade, so a change is never a jump cut. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .plate img, .plate[data-inked] img { clip-path: none; animation: none; opacity: 0; }
+  .plate[data-inked] img { animation: appear 300ms ease forwards; }
+  .plate[data-inked] .print::after { content: none; }
+  .plate[data-inked] figcaption { animation: appear 300ms ease forwards; }
+  .steps[data-print] img { clip-path: none; animation: none; }
+  .tabs-ink { transition: none; }
+  .sheet { transform: none; animation: appear 300ms ease 300ms forwards; }
+  .dot.live { animation: none; }
+  .ticket { transform: none; }
+  .ticket[data-kind="busy"] .mk, .act[data-pending] .dots i, .act[data-pending] .arrow.spin { animation: none; }
+  .act[data-pending] .dots i { opacity: 0.7; }
+  button:active:not(:disabled), .btn:active { transform: none; }
+  .arrow { transition: none; }
+}
