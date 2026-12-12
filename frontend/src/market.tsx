@@ -4,7 +4,8 @@
 import { useState } from "react";
 import type { app } from "ripman-off-chain";
 
-import { ada } from "./chain";
+import { ada } from "./format";
+import { INTERSECT, nextPayout } from "./intersect";
 import type { ClaimInfo, Snapshot } from "./types";
 
 const DAY = 86_400_000;
@@ -59,6 +60,8 @@ function pick(snap: Snapshot | undefined, claims: Map<string, ClaimInfo>, feeBps
 
 export function TermSheet({ snap, claims, feeBps }: { snap?: Snapshot; claims: Map<string, ClaimInfo>; feeBps: number }) {
   const s = pick(snap, claims, feeBps);
+  const real = !s.real && INTERSECT ? nextPayout(INTERSECT) : undefined;
+  if (real) return <MainnetSheet p={real} readAt={INTERSECT!.readAt} />;
   const days = Math.max(0, Math.round((s.maturation - Date.now()) / DAY));
   // A twelve-month ruler, one cell a month, with the maturity marked on it.
   const at = Math.min(11, Math.floor(days / 30.44));
@@ -85,6 +88,37 @@ export function TermSheet({ snap, claims, feeBps }: { snap?: Snapshot; claims: M
         <span>12 mo</span>
       </p>
       {s.real && <p className="pol">policy {policy(s.unit)}</p>}
+    </aside>
+  );
+}
+
+/** With nothing for sale, the next real payout on Intersect's mainnet treasury instead of an illustration. */
+function MainnetSheet({ p, readAt }: { p: import("./intersect").RealPayout; readAt: string }) {
+  const days = Math.max(0, Math.round((p.maturation - Date.now()) / DAY));
+  const at = Math.min(11, Math.floor(days / 30.44));
+  return (
+    <aside className="sheet" aria-label="Next milestone payout on Intersect's mainnet treasury">
+      <header>
+        <span className="tag">Mainnet</span>
+        <span>Intersect vendor contract · milestone {p.of[0]} of {p.of[1]}</span>
+      </header>
+      <p className="lbl">Pays at maturity</p>
+      <p className="big">{figure(p.lovelace)}<small>ada</small></p>
+      <dl>
+        <div><dt>Contract holds</dt><dd>{figure(p.held)}<small>ada</small></dd></div>
+        <div><dt>For sale</dt><dd>No</dd></div>
+        <div><dt>Matures</dt><dd>{date(p.maturation)}</dd></div>
+        <div><dt>Read on</dt><dd>{date(Date.parse(readAt))}</dd></div>
+      </dl>
+      <div className="ruler" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => <i key={i} className={i < at ? "run" : i === at ? "due" : ""} />)}
+      </div>
+      <p className="foot-note">
+        <span>Today</span>
+        <span>{days} days</span>
+        <span>12 mo</span>
+      </p>
+      <p className="pol">The next payout due in Intersect's treasury, read from mainnet</p>
     </aside>
   );
 }
@@ -130,12 +164,19 @@ function niceMax(ada: number) {
   return ([1, 2, 5, 10].find((k) => k * p >= ada) ?? 10) * p;
 }
 
-const compact = (n: number) => (n >= 1000 ? `${n / 1000}k` : `${n}`);
+const compact = (n: number) => (n >= 1e6 ? `${n / 1e6}M` : n >= 1000 ? `${n / 1000}k` : `${n}`);
 
-export function Ladder({ snap }: { snap?: Snapshot }) {
+export function Ladder({ snap, advances, title = "Payout ladder", sub = "Scheduled milestone payouts by the month they fall due" }: {
+  snap?: Snapshot;
+  /** Payouts to chart instead of the market's, none of them listed. */
+  advances?: app.Advance[];
+  title?: string;
+  sub?: string;
+}) {
   const [hover, setHover] = useState<number>();
-  const listed = new Set((snap?.listings ?? []).map((l) => l.unit));
-  const rows = ladder(snap?.advances ?? [], listed);
+  const listed = new Set(advances ? [] : (snap?.listings ?? []).map((l) => l.unit));
+  const rows = ladder(advances ?? snap?.advances ?? [], listed);
+  const known = !!advances || !!snap;
   const top = niceMax(Math.max(0, ...rows.map((b) => Number(b.listed + b.open) / 1e6)));
   const h = (l: bigint) => `${(Number(l) / 1e6 / top) * 100}%`;
   const total = rows.reduce((s, b) => s + b.listed + b.open, 0n);
@@ -143,12 +184,14 @@ export function Ladder({ snap }: { snap?: Snapshot }) {
   return (
     <figure className="ladder">
       <figcaption>
-        <span className="t">Payout ladder</span>
-        <span className="s">Scheduled milestone payouts by the month they fall due{snap ? ` · ${figure(total)} ada in all` : ""}</span>
-        <span className="key">
-          <span><i className="k-listed" />Listed for sale</span>
-          <span><i className="k-open" />Not listed</span>
-        </span>
+        <span className="t">{title}</span>
+        <span className="s">{sub}{known ? ` · ${figure(total)} ada in all` : ""}</span>
+        {!advances && (
+          <span className="key">
+            <span><i className="k-listed" />Listed for sale</span>
+            <span><i className="k-open" />Not listed</span>
+          </span>
+        )}
       </figcaption>
       <div className="plot" onMouseLeave={() => setHover(undefined)}>
         <div className="grid" aria-hidden="true">

@@ -2,7 +2,8 @@
 
 import { type ReactNode, useState } from "react";
 
-import { ada, type Connected, toLovelace, when } from "./chain";
+import type { Connected } from "./chain";
+import { ada, toLovelace, when } from "./format";
 import { discountOf, pct, yieldOf } from "./market";
 import type { PaneProps } from "./types";
 
