@@ -1,10 +1,12 @@
 // The three desks of the console: sell payouts, buy claims, settle.
 
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import type { Connected } from "./chain";
 import { ada, toLovelace, when } from "./format";
+import { room } from "./charts";
 import { discountOf, pct, yieldOf } from "./market";
+import { Countdown, left, useClock } from "./motion";
 import type { PaneProps } from "./types";
 
 /** An ada figure with its unit set small, the way the ledger sets it. */
@@ -119,6 +121,13 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
                       <input inputMode="decimal" placeholder="price, ada" aria-label="Asking price in ada" value={prices[unit] ?? ""} onChange={(e) => setPrices({ ...prices, [unit]: e.target.value })} />
                       <Act disabled={busy} onAct={() => run("List claim", () => r.list(conn!.wallet, unit, toLovelace(prices[unit] ?? "")))}>List</Act>
                     </span>
+                    {c && !c.settled && (
+                      <Discount
+                        payout={c.lovelace}
+                        price={prices[unit]}
+                        onPrice={(p) => setPrices({ ...prices, [unit]: p })}
+                      />
+                    )}
                     {/* Always set, blank until there is a price, so typing never grows the row. */}
                     <span className="quote" aria-live="polite">{quote ?? "\u00a0"}</span>
                   </td>
@@ -201,6 +210,8 @@ export function Investor({ session, conn, snap, claims, busy, run, feeBps }: Pan
       {mine.length === 0 ? (
         <p className="empty">No claims in this wallet.</p>
       ) : (
+        <>
+        <Portfolio units={mine} claims={claims} feeBps={feeBps} />
         <table>
           <thead><tr><th className="r">Payout</th><th>Status</th><th /></tr></thead>
           <tbody>
@@ -209,13 +220,14 @@ export function Investor({ session, conn, snap, claims, busy, run, feeBps }: Pan
               return (
                 <tr key={unit}>
                   <td className="amt r" data-label="Payout"><Amount l={c?.lovelace} /></td>
-                  <td className={c?.settled ? "state ready" : "state"} data-label="Status">{c?.settled ? "Settled, ready to collect" : c?.maturation ? `Matures ${inDays(c.maturation)}` : ""}</td>
+                  <td className={c?.settled ? "state ready" : "state"} data-label="Status">{c?.settled ? "Settled, ready to collect" : c?.maturation ? <>Matures in <Countdown to={c.maturation} done="now, waiting to be settled" /></> : ""}</td>
                   <td className="r go">{c?.settled && <Act className="primary" disabled={busy} onAct={() => run("Collect payout", () => r.exit(conn!.wallet, unit))}>Collect</Act>}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        </>
       )}
     </>
   );
@@ -223,6 +235,8 @@ export function Investor({ session, conn, snap, claims, busy, run, feeBps }: Pan
 
 export function Keeper({ session, conn, snap, busy, run }: PaneProps) {
   const r = session.ripman;
+  const now = useClock();
+  const cap = snap?.meter ? room(snap.meter, now) : undefined;
   const due = (snap?.advances ?? []).filter((a) => a.milestones.some((m) => m.state === "matured"));
   const settlements = snap?.settlements ?? [];
   return (
@@ -252,18 +266,27 @@ export function Keeper({ session, conn, snap, busy, run }: PaneProps) {
       )}
 
       <h3>Settled payouts to deliver</h3>
+      {cap && (
+        <p className="tally">
+          <span><b>{ada(cap.left).slice(0, -4)}</b> ada can go out this window</span>
+          {cap.resetsAt && <span>resets in <b>{left(cap.resetsAt, now)}</b></span>}
+        </p>
+      )}
       {settlements.length === 0 ? (
         <p className="empty">The vault is empty.</p>
       ) : (
         <table>
-          <thead><tr><th className="r">Amount</th><th /></tr></thead>
+          <thead><tr><th className="r">Amount</th><th>Cap</th><th /></tr></thead>
           <tbody>
-            {settlements.map((s) => (
+            {settlements.map((s) => {
+              const over = !!cap && s.lovelace > cap.left;
+              return (
               <tr key={s.unit}>
                 <td className="amt r" data-label="Amount"><Fig l={s.lovelace} /></td>
+                <td className={over ? "state" : "state ready"} data-label="Cap">{!cap ? "" : over ? (cap.resetsAt ? <>Over this window's cap, fits in <Countdown to={cap.resetsAt} done="now" /></> : "Larger than the whole cap: the holder collects it") : "Fits in this window"}</td>
                 <td className="r go grow">
                   <Act
-                    disabled={!conn || busy}
+                    disabled={!conn || busy || over}
                     onAct={() =>
                       run("Deliver", async () => {
                         const holder = await r.holderOf(s.unit);
@@ -276,10 +299,55 @@ export function Keeper({ session, conn, snap, busy, run }: PaneProps) {
                   </Act>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       )}
     </>
+  );
+}
+
+/**
+ * Set an asking price by its discount: a slider over 0 to 30% off the payout
+ * that writes the price into the field, and follows the field when it is typed.
+ */
+function Discount({ payout, price, onPrice }: { payout: bigint; price?: string; onPrice: (p: string) => void }) {
+  const p = Number(price);
+  const pay = Number(payout) / 1e6;
+  const off = price && Number.isFinite(p) && p > 0 ? Math.min(30, Math.max(0, (1 - p / pay) * 100)) : 0;
+  return (
+    <label className="discount">
+      <span>Discount</span>
+      <input
+        type="range"
+        min={0}
+        max={30}
+        step={0.25}
+        value={off}
+        style={{ "--k": `${(off / 30) * 100}%` } as CSSProperties}
+        onChange={(e) => onPrice((pay * (1 - Number(e.target.value) / 100)).toFixed(2))}
+        aria-valuetext={`${off.toFixed(2)}% off`}
+      />
+      <b>{off.toFixed(2)}%</b>
+    </label>
+  );
+}
+
+/** What the claims in a wallet add up to, and the next one to mature. */
+function Portfolio({ units, claims, feeBps }: { units: string[]; claims: Map<string, import("./types").ClaimInfo>; feeBps: number }) {
+  const cs = units.map((u) => claims.get(u)).filter((c): c is import("./types").ClaimInfo => !!c);
+  // A settled claim's amount is already net of the fee; a waiting one pays the fee at settlement.
+  const ready = cs.filter((c) => c.settled).reduce((s, c) => s + c.lovelace, 0n);
+  const waiting = cs.filter((c) => !c.settled).reduce((s, c) => s + c.lovelace, 0n);
+  const net = ready + (waiting * BigInt(10_000 - feeBps)) / 10_000n;
+  const next = cs.filter((c) => !c.settled && c.maturation).map((c) => c.maturation!).sort((a, b) => a - b)[0];
+  return (
+    <p className="tally">
+      <span><b>{cs.length}</b> claim{cs.length === 1 ? "" : "s"}</span>
+      <span><b>{ada(net).slice(0, -4)}</b> ada to collect after the fee</span>
+      {ready > 0n && <span><b className="hot">{ada(ready).slice(0, -4)}</b> ada ready now</span>}
+      {next && <span>next matures in <b><Countdown to={next} /></b></span>}
+    </p>
   );
 }
