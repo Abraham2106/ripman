@@ -56,6 +56,11 @@ deliver them to claim holders) and an overview read live from the chain. It
 connects to a CIP-30 browser wallet (Eternl, Lace and the like) on the same
 network.
 
+- **Live desk:** a ticker that follows the tip, the claim vault's outflow
+  meter against its cap, a yield curve of every claim for sale, where the ada
+  sits, and a feed of the app's latest transactions, read from the chain and
+  refreshed on every new block. With no data it says so; it never fills in
+  numbers.
 - **Network:** `CARDANO_NETWORK` in `.env` (preprod by default), and the
   contract addresses from `deployments/<network>.json`.
 - **Provider key:** the page asks for a Demeter API key for that network and
@@ -69,6 +74,9 @@ network.
   It does not drive React or a real browser wallet.
 
 ## Deployments
+
+The steps left before the demo (provider keys on the hosted page, preprod,
+the mainnet panel) are in [`docs/LAUNCH.md`](docs/LAUNCH.md).
 
 `just deploy preprod` deploys the shared scripts and writes
 `deployments/preprod.json`; the table below is rendered from that file.

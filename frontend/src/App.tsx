@@ -5,7 +5,10 @@ import type { Connected, Session } from "./chain";
 import { ENV_KEY, NETWORK } from "./config";
 import { type Installed, installedWallets } from "./wallets";
 import { INTERSECT, sum, upcoming } from "./intersect";
+import { Feed, Holdings, MeterGauge, Ticker, YieldCurve } from "./charts";
+import { Build } from "./build";
 import { Flow, Ladder, pct, TermSheet, yieldOf } from "./market";
+import { AdaTween, CountTween } from "./motion";
 import { Act, Investor, Keeper, Vendor } from "./panes";
 import { SAMPLE, SAMPLE_ADDRESS, sampleSession, sampleSnapshot } from "./sample";
 import type { ClaimInfo, Snapshot, Tab } from "./types";
@@ -34,6 +37,9 @@ export function App() {
   const [wallets, setWallets] = useState<Installed[]>([]);
   const [conn, setConn] = useState<Connected | undefined>(SAMPLE ? { wallet: {} as app.Wallet, address: SAMPLE_ADDRESS } : undefined);
   const [snap, setSnap] = useState<Snapshot>();
+  const [tip, setTip] = useState<app.Tip>();
+  // The feed's first read shows as it is; only what lands after it slides in.
+  const firstSeen = useRef<Set<string>>(undefined);
   const [tab, setTab] = useState<Tab>("investor");
   const [busy, setBusy] = useState<string>();
   const [log, setLog] = useState<{ at: string; line: string }[]>([]);
@@ -68,19 +74,53 @@ export function App() {
     if (SAMPLE) return setSnap(sampleSnapshot());
     const r = session.ripman;
     const t = r.deployment.scripts?.treasury;
-    const [advances, listings, settlements, mine, treasuryUtxos] = await Promise.all([
+    const [advances, listings, settlements, mine, treasuryUtxos, meter, events] = await Promise.all([
       r.advances(),
       r.listings(),
       r.settlements(),
       conn ? r.claimsIn(conn.wallet) : Promise.resolve([]),
       t ? r.net.provider.fetchAddressUTxOs(t.treasuryAddress) : Promise.resolve([]),
+      session.live.meter().catch(() => undefined),
+      session.live.activity(10).catch(() => [] as app.ChainEvent[]),
     ]);
     const treasury = treasuryUtxos.reduce(
       (s, u) => s + BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0"),
       0n,
     );
-    setSnap({ advances, listings, settlements, mine, treasury, at: Date.now() });
+    firstSeen.current ??= new Set(events.map((e) => e.hash));
+    setSnap({ advances, listings, settlements, mine, treasury, meter, events, at: Date.now() });
   }, [session, conn]);
+
+  // Follow the chain: read the tip every few seconds and re-read the app's
+  // state whenever a new block lands. Paused while the tab is hidden.
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  useEffect(() => {
+    if (!session) return;
+    let alive = true;
+    let last = -1;
+    let timer: ReturnType<typeof setTimeout>;
+    const every = NETWORK === "devnet" ? 3_000 : 15_000;
+    const beat = async () => {
+      if (document.visibilityState !== "hidden") {
+        try {
+          const t = await session.live.tip();
+          if (!alive) return;
+          setTip(t);
+          if (last !== -1 && t.height !== last) await latest.current();
+          last = t.height;
+        } catch {
+          // A missed beat is retried on the next one.
+        }
+      }
+      if (alive) timer = setTimeout(beat, every);
+    };
+    void beat();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [session]);
 
   useEffect(() => {
     refresh().catch((e) => setError((e as Error).message));
@@ -122,7 +162,7 @@ export function App() {
     const y = c && !c.settled ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined;
     return y !== undefined && (m === undefined || y > m) ? y : m;
   }, undefined);
-  const stamp = snap ? `Read from the chain at ${new Date(snap.at).toLocaleTimeString()}` : session ? "Reading the chain…" : "Not connected";
+  const stamp = snap ? `Read from the chain at ${new Date(snap.at).toLocaleTimeString()}, again on every new block` : session ? "Reading the chain…" : "Not connected";
 
   return (
     <>
@@ -136,8 +176,10 @@ export function App() {
         <header className="bar">
           <a className="mark" href="#top"><strong>Ripman</strong><span>treasury receivables</span></a>
           <nav>
+            <a href="#live">Live</a>
             <a href="#how">How it works</a>
             <a href="#console">Console</a>
+            <a href="#build">Build on it</a>
             <a href={SPEC} target="_blank" rel="noreferrer">Spec</a>
           </nav>
           <span className="net">{NETWORK}</span>
@@ -182,21 +224,28 @@ export function App() {
         </section>
       </div>
 
-      <section className="market" aria-label="The market, read from the chain">
+      <section className="market" id="live" aria-label="The market, read from the chain">
         <div className="wrap">
+          <Ticker tip={tip} network={NETWORK} />
           <div className="market-top">
             <div className="headline">
               <p className="lbl">In the treasury instance</p>
-              <p className="big"><Ada l={snap?.treasury} /></p>
+              <p className="big"><AdaTween l={snap?.treasury} /></p>
               <p className="stamp"><span className={snap ? "dot live" : "dot"} />{stamp}</p>
             </div>
             <dl className="stats">
-              <div><dt>Held for milestones</dt><dd><Ada l={held} /></dd><p>{snap ? `across ${snap.advances.length} open advance${snap.advances.length === 1 ? "" : "s"}` : "\u00a0"}</p></div>
-              <div><dt>Claims for sale</dt><dd>{snap ? snap.listings.length : "—"}</dd><p>{asked !== undefined ? <><Ada l={asked} /> asked</> : "\u00a0"}</p></div>
+              <div><dt>Held for milestones</dt><dd><AdaTween l={held} /></dd><p>{snap ? `across ${snap.advances.length} open advance${snap.advances.length === 1 ? "" : "s"}` : "\u00a0"}</p></div>
+              <div><dt>Claims for sale</dt><dd><CountTween n={snap?.listings.length} /></dd><p>{asked !== undefined ? <><Ada l={asked} /> asked</> : "\u00a0"}</p></div>
               <div><dt>Best yield on offer</dt><dd className="hot">{snap ? pct(best) : "—"}</dd><p>a year, after the {fee ?? 0}% fee</p></div>
-              <div><dt>Awaiting holders</dt><dd><Ada l={waiting} /></dd><p>in the claim vault</p></div>
+              <div><dt>Awaiting holders</dt><dd><AdaTween l={waiting} /></dd><p>in the claim vault</p></div>
             </dl>
           </div>
+          <div className="instruments">
+            <YieldCurve snap={snap} claims={claims} feeBps={feeBps} />
+            <MeterGauge meter={snap?.meter} known={!!snap} />
+            <Feed events={snap?.events ?? []} network={NETWORK} known={!!snap} first={firstSeen.current ?? new Set()} />
+          </div>
+          <Holdings snap={snap} />
           <Ladder snap={snap} />
           {INTERSECT && <MainnetPanel s={INTERSECT} />}
           <ul className="facts-row">
@@ -301,6 +350,8 @@ export function App() {
           </div>
         </section>
       </div>
+
+      <Build />
 
       <footer className="foot">
         <img className="pixel" src="/art/column-fragment.png" width={1200} height={800} loading="lazy" decoding="async" alt="" />
