@@ -16,7 +16,7 @@ import {
   STORE,
   syncClock,
 } from "../devnet/harness.js";
-import { openNet, Ripman } from "./index.js";
+import { Activity, headroom, meterState, openNet, Ripman, tip } from "./index.js";
 
 // The app's own code path end to end on an ephemeral devnet, with key wallets
 // standing in for browser wallets (both have the CIP-30 shape the app takes):
@@ -141,4 +141,24 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     expect(a.held).toBe(20_000_000n);
     expect(await app.advances()).toHaveLength(2);
   }, 300_000);
+
+  it("reads the whole story back from the chain: tip, meter and every action, newest first", async () => {
+    const t = await tip(app);
+    expect(t.height).toBeGreaterThan(0);
+    const m = await meterState(app);
+    expect(m?.spent).toBe(59_400_000n);
+    expect(headroom(m!, t.time).left).toBe(m!.cap - 59_400_000n);
+    // The claim offer takes no parameters, so other deployments on the same
+    // devnet share its address: this run's seven actions are the newest.
+    const kinds = (await new Activity(app).recent(12)).slice(0, 7).map((e) => [e.kind, e.lovelace]);
+    expect(kinds).toEqual([
+      ["opened", 20_000_000n],
+      ["delivered", 59_400_000n],
+      ["collected", 99_000_000n],
+      ["settled", 158_400_000n],
+      ["bought", 90_000_000n],
+      ["listed", 90_000_000n],
+      ["opened", 210_000_000n],
+    ]);
+  }, 120_000);
 });
