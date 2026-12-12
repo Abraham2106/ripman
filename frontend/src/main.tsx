@@ -1,6 +1,3 @@
-// Polyfills first: Mesh reads `Buffer` and `process` as globals.
-import "./polyfills";
-
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

@@ -1,4 +1,7 @@
-// Connect to the chain and to a CIP-30 browser wallet.
+// Connect to the chain and to a CIP-30 browser wallet. The page loads this
+// module on demand, so the Node shims come in with it, ahead of Mesh.
+
+import "./polyfills";
 
 import { BrowserWallet } from "@meshsdk/core";
 import { app } from "ripman-off-chain";
@@ -24,12 +27,6 @@ export async function openSession(apiKey: string): Promise<Session> {
   return { ripman: new app.Ripman(net, deployment), network: NETWORK };
 }
 
-export type Installed = { id: string; name: string; icon: string };
-
-export async function installedWallets(): Promise<Installed[]> {
-  return (await BrowserWallet.getInstalledWallets()).map((w) => ({ id: w.id, name: w.name, icon: w.icon }));
-}
-
 export type Connected = { wallet: app.Wallet; address: string };
 
 export async function connectWallet(id: string, networkId: number): Promise<Connected> {
@@ -40,14 +37,3 @@ export async function connectWallet(id: string, networkId: number): Promise<Conn
   }
   return { wallet, address: await wallet.getChangeAddress() };
 }
-
-export const ada = (l: bigint) =>
-  `${(Number(l) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 })} ada`;
-
-export const toLovelace = (adaText: string): bigint => {
-  const n = Number(adaText);
-  if (!Number.isFinite(n) || n <= 0) throw new Error(`"${adaText}" is not an amount in ada.`);
-  return BigInt(Math.round(n * 1e6));
-};
-
-export const when = (ms: number) => new Date(ms).toLocaleString();
