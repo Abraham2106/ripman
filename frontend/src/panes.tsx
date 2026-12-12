@@ -1,0 +1,284 @@
+// The three desks of the console: sell payouts, buy claims, settle.
+
+import { type ReactNode, useState } from "react";
+
+import { ada, type Connected, toLovelace, when } from "./chain";
+import { discountOf, pct, yieldOf } from "./market";
+import type { PaneProps } from "./types";
+
+/** An ada figure with its unit set small, the way the ledger sets it. */
+const Fig = ({ l }: { l: bigint }) => <>{ada(l).slice(0, -4)}<small>ada</small></>;
+const Amount = ({ l }: { l?: bigint }) => (l === undefined ? <>?</> : <Fig l={l} />);
+
+/**
+ * A button that runs an action and shows, on itself, that it is working. The
+ * label stays in the layout (only hidden), so the button keeps its width and
+ * nothing around it moves; the working marks appear only if the action takes
+ * longer than a blink, so a fast refusal doesn't flash.
+ */
+export function Act({ onAct, className, disabled, children, title }: { onAct: () => Promise<unknown>; className?: string; disabled?: boolean; children: ReactNode; title?: string }) {
+  const [pending, setPending] = useState(false);
+  return (
+    <button
+      className={className ? `act ${className}` : "act"}
+      disabled={disabled || pending}
+      data-pending={pending || undefined}
+      aria-busy={pending || undefined}
+      title={title}
+      onClick={async () => {
+        setPending(true);
+        try {
+          await onAct();
+        } finally {
+          setPending(false);
+        }
+      }}
+    >
+      <span className="act-label">{children}</span>
+      <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+    </button>
+  );
+}
+
+const inDays = (ms: number) => {
+  const d = Math.round((ms - Date.now()) / 86_400_000);
+  return d > 1 ? `in ${d} days` : d === 1 ? "tomorrow" : d === 0 ? "today" : `${-d} days ago`;
+};
+
+/** What a typed asking price means to a buyer, before it is listed. */
+function quoteFor(text: string | undefined, payout?: bigint, maturation?: number, feeBps = 0) {
+  const n = Number(text);
+  if (!text || !payout || !Number.isFinite(n) || n <= 0) return undefined;
+  const price = BigInt(Math.round(n * 1e6));
+  const y = yieldOf(price, payout, maturation, feeBps);
+  return `${pct(discountOf(price, payout))} off${y !== undefined ? ` · buyer earns ${pct(y)} a year` : ""}`;
+}
+
+function NeedWallet({ conn }: { conn?: Connected }) {
+  return conn ? null : <p className="need">Connect a wallet to act.</p>;
+}
+
+type Row = { date: string; amount: string };
+
+export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: PaneProps & { say: (l: string) => void }) {
+  const r = session.ripman;
+  const [rows, setRows] = useState<Row[]>([{ date: "", amount: "" }]);
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const mine = snap?.mine ?? [];
+  const myListings = (snap?.listings ?? []).filter((l) => l.seller === conn?.address);
+  const set = (i: number, patch: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+
+  const open = () =>
+    run("Open advance", async () => {
+      const payouts = rows.map((row) => {
+        const maturation = new Date(row.date).getTime();
+        if (!Number.isFinite(maturation)) throw new Error("Every milestone needs a date.");
+        return { maturation, lovelace: toLovelace(row.amount) };
+      });
+      const a = await r.openAdvance(conn!.wallet, payouts, (s) => say(s));
+      say(`advance opened: ${a.milestones.length} claims, ${ada(a.held)} held`);
+    });
+
+  return (
+    <>
+      <h3>Open an advance</h3>
+      <p className="sub">Enter up to three milestone payouts. Each one becomes a claim token in your wallet that you can sell today; the buyer collects when it matures.</p>
+      <NeedWallet conn={conn} />
+      <div className="rows">
+        {rows.map((row, i) => (
+          <div className="row" key={i}>
+            <span className="idx">{String(i + 1).padStart(2, "0")}</span>
+            <label className="field">Matures<input type="datetime-local" value={row.date} onChange={(e) => set(i, { date: e.target.value })} /></label>
+            <label className="field">Payout, ada<input inputMode="decimal" placeholder="0.00" value={row.amount} onChange={(e) => set(i, { amount: e.target.value })} /></label>
+            {rows.length > 1 && <button className="quiet" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>}
+          </div>
+        ))}
+      </div>
+      <div className="actions">
+        <Act className="primary" disabled={!conn || busy} onAct={open}>Open advance <span className="arrow right">→</span></Act>
+        {rows.length < 3 && <button onClick={() => setRows([...rows, { date: "", amount: "" }])}>Add a milestone</button>}
+      </div>
+
+      <h3>Your claims</h3>
+      {mine.length === 0 ? (
+        <p className="empty">No claims in this wallet.</p>
+      ) : (
+        <table>
+          <thead><tr><th className="r">Payout</th><th>Status</th><th className="r">Ask</th></tr></thead>
+          <tbody>
+            {mine.map((unit) => {
+              const c = claims.get(unit);
+              const quote = quoteFor(prices[unit], c?.lovelace, c?.maturation, feeBps);
+              return (
+                <tr key={unit}>
+                  <td className="amt r" data-label="Payout"><Amount l={c?.lovelace} /></td>
+                  <td className="state" data-label="Status">{c?.settled ? "Settled, in the vault" : c?.maturation ? `Matures ${inDays(c.maturation)}` : ""}</td>
+                  <td className="ask">
+                    <span className="inline">
+                      <input inputMode="decimal" placeholder="price, ada" aria-label="Asking price in ada" value={prices[unit] ?? ""} onChange={(e) => setPrices({ ...prices, [unit]: e.target.value })} />
+                      <Act disabled={busy} onAct={() => run("List claim", () => r.list(conn!.wallet, unit, toLovelace(prices[unit] ?? "")))}>List</Act>
+                    </span>
+                    {/* Always set, blank until there is a price, so typing never grows the row. */}
+                    <span className="quote" aria-live="polite">{quote ?? "\u00a0"}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+
+      {myListings.length > 0 && (
+        <>
+          <h3>Your listings</h3>
+          <table>
+            <thead><tr><th className="r">Payout</th><th className="r">Asking</th><th className="r">Buyer's yield</th><th /></tr></thead>
+            <tbody>
+              {myListings.map((l) => (
+                <tr key={l.unit}>
+                  <td className="amt r" data-label="Payout"><Amount l={claims.get(l.unit)?.lovelace ?? 0n} /></td>
+                  <td className="amt r" data-label="Asking"><Fig l={l.price} /></td>
+                  <td className="off r" data-label="Buyer's yield">{(() => { const c = claims.get(l.unit); return pct(c ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined); })()}</td>
+                  <td className="r go grow"><Act className="quiet" disabled={busy} onAct={() => run("Cancel listing", () => r.cancel(conn!.wallet, l))}>Cancel</Act></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </>
+  );
+}
+
+export function Investor({ session, conn, snap, claims, busy, run, feeBps }: PaneProps) {
+  const r = session.ripman;
+  // Best yield first: that is the question a buyer comes with.
+  const listings = (snap?.listings ?? [])
+    .filter((l) => l.seller !== conn?.address)
+    .map((l) => {
+      const c = claims.get(l.unit);
+      return { l, c, y: c ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined };
+    })
+    .sort((a, b) => (b.y ?? -Infinity) - (a.y ?? -Infinity));
+  const asked = listings.reduce((s, x) => s + x.l.price, 0n);
+  const mine = snap?.mine ?? [];
+  return (
+    <>
+      <h3>Claims for sale</h3>
+      <p className="sub">You pay the asking price now and collect the payout, less the platform fee, once it matures and is settled.</p>
+      <NeedWallet conn={conn} />
+      {listings.length === 0 ? (
+        <p className="empty">Nothing is listed right now.</p>
+      ) : (
+        <>
+        <p className="tally">
+          <span><b>{listings.length}</b> for sale</span>
+          <span><b>{ada(asked).slice(0, -4)}</b> ada asked</span>
+          <span>best <b className="hot">{pct(listings[0]!.y)}</b> a year</span>
+        </p>
+        <table>
+          <thead><tr><th className="r">You pay</th><th className="r">You collect</th><th className="r">Discount</th><th className="r">Yield, a year</th><th>Matures</th><th /></tr></thead>
+          <tbody>
+            {listings.map(({ l, c, y }) => {
+              return (
+                <tr key={l.unit}>
+                  <td className="amt r" data-label="You pay"><Fig l={l.price} /></td>
+                  <td className="amt r" data-label="You collect"><Amount l={c?.lovelace} /></td>
+                  <td className="num r" data-label="Discount">{c ? pct(discountOf(l.price, c.lovelace)) : ""}</td>
+                  <td className="off r" data-label="Yield, a year">{pct(y)}</td>
+                  <td className="state" data-label="Matures" title={c?.maturation ? when(c.maturation) : undefined}>{c?.settled ? "Already settled" : c?.maturation ? inDays(c.maturation) : ""}</td>
+                  <td className="r go"><Act className="primary" disabled={!conn || busy} onAct={() => run("Buy claim", () => r.buy(conn!.wallet, l))}>Buy</Act></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        </>
+      )}
+
+      <h3>Your claims</h3>
+      {mine.length === 0 ? (
+        <p className="empty">No claims in this wallet.</p>
+      ) : (
+        <table>
+          <thead><tr><th className="r">Payout</th><th>Status</th><th /></tr></thead>
+          <tbody>
+            {mine.map((unit) => {
+              const c = claims.get(unit);
+              return (
+                <tr key={unit}>
+                  <td className="amt r" data-label="Payout"><Amount l={c?.lovelace} /></td>
+                  <td className={c?.settled ? "state ready" : "state"} data-label="Status">{c?.settled ? "Settled, ready to collect" : c?.maturation ? `Matures ${inDays(c.maturation)}` : ""}</td>
+                  <td className="r go">{c?.settled && <Act className="primary" disabled={busy} onAct={() => run("Collect payout", () => r.exit(conn!.wallet, unit))}>Collect</Act>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
+
+export function Keeper({ session, conn, snap, busy, run }: PaneProps) {
+  const r = session.ripman;
+  const due = (snap?.advances ?? []).filter((a) => a.milestones.some((m) => m.state === "matured"));
+  const settlements = snap?.settlements ?? [];
+  return (
+    <>
+      <h3>Matured payouts to settle</h3>
+      <p className="sub">Anyone can run these. Settling moves matured payouts from the treasury's vendor contract into the claim vault; delivering pays a settled payout to whoever holds its claim. Neither needs the vendor's or the holder's signature.</p>
+      <NeedWallet conn={conn} />
+      {due.length === 0 ? (
+        <p className="empty">Nothing has matured.</p>
+      ) : (
+        <table>
+          <thead><tr><th>Advance</th><th>Matured</th><th className="r">Amount</th><th /></tr></thead>
+          <tbody>
+            {due.map((a) => {
+              const matured = a.milestones.filter((m) => m.state === "matured");
+              return (
+                <tr key={`${a.utxo.input.txHash}#${a.utxo.input.outputIndex}`}>
+                  <td className="mono" data-label="Advance" title={a.utxo.input.txHash}>{a.utxo.input.txHash.slice(0, 10)}…</td>
+                  <td className="state" data-label="Matured">{matured.length} of {a.milestones.length}</td>
+                  <td className="amt r" data-label="Amount"><Fig l={matured.reduce((s, m) => s + m.lovelace, 0n)} /></td>
+                  <td className="r go"><Act className="primary" disabled={!conn || busy} onAct={() => run("Settle", () => r.settle(conn!.wallet, a))}>Settle</Act></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+
+      <h3>Settled payouts to deliver</h3>
+      {settlements.length === 0 ? (
+        <p className="empty">The vault is empty.</p>
+      ) : (
+        <table>
+          <thead><tr><th className="r">Amount</th><th /></tr></thead>
+          <tbody>
+            {settlements.map((s) => (
+              <tr key={s.unit}>
+                <td className="amt r" data-label="Amount"><Fig l={s.lovelace} /></td>
+                <td className="r go grow">
+                  <Act
+                    disabled={!conn || busy}
+                    onAct={() =>
+                      run("Deliver", async () => {
+                        const holder = await r.holderOf(s.unit);
+                        if (!holder) throw new Error("Could not find a single holder for this claim.");
+                        return r.deliver(conn!.wallet, s, holder);
+                      })
+                    }
+                  >
+                    Deliver to holder
+                  </Act>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

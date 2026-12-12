@@ -11,6 +11,10 @@
     "smoke": "node smoke/run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/hubot-sans": "^5.3.1",
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource/monaspace-neon": "^5.3.1",
+    "@fontsource/monaspace-xenon": "^5.3.1",
     "@meshsdk/core": "2.0.1",
     "buffer": "^6.0.3",
     "react": "^19.0.0",

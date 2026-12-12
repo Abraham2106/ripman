@@ -42,7 +42,7 @@ clean:
     @rm -rf node_modules dist
 
 # Deploy the shared scripts (settings instance, claim vault, meter, delivery
-# logic) to <network>: devnet or preprod. Checks the configuration and the
+# logic) to <network>: devnet, preview or preprod. Checks the configuration and the
 # wallet first; --dry-run builds every step and submits nothing. Progress is
 # saved to ../deployments/<network>.json, so re-running resumes.
 deploy network *flags: _install

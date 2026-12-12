@@ -4,8 +4,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import type { Deployment } from "./deploy.js";
 
-const START = "<!-- deployments:start -->";
-const END = "<!-- deployments:end -->";
+/** Public networks that get a section in the README, one marker pair each. */
+export const README_NETWORKS = ["preprod", "preview"] as const;
+
+const markers = (network: string) => [`<!-- deployments:${network}:start -->`, `<!-- deployments:${network}:end -->`] as const;
 
 export function renderTable(d: Deployment): string {
   const s = d.scripts;
@@ -48,11 +50,12 @@ export function renderTable(d: Deployment): string {
   ].join("\n");
 }
 
-/** Replace the table between the README's deployment markers. */
+/** Replace the table between the README's markers for the deployment's network. */
 export function updateReadme(readmePath: string, d: Deployment): void {
+  const [start, end] = markers(d.network);
   const text = readFileSync(readmePath, "utf8");
-  const i = text.indexOf(START);
-  const j = text.indexOf(END);
-  if (i < 0 || j < i) throw new Error(`README.md has no ${START} ... ${END} section`);
-  writeFileSync(readmePath, `${text.slice(0, i + START.length)}\n${renderTable(d)}\n${text.slice(j)}`);
+  const i = text.indexOf(start);
+  const j = text.indexOf(end);
+  if (i < 0 || j < i) throw new Error(`README.md has no ${start} ... ${end} section`);
+  writeFileSync(readmePath, `${text.slice(0, i + start.length)}\n${renderTable(d)}\n${text.slice(j)}`);
 }

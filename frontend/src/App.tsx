@@ -1,39 +1,51 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { app } from "ripman-off-chain";
 
-import { ada, connectWallet, type Connected, type Installed, installedWallets, openSession, type Session, toLovelace, when } from "./chain";
+import { connectWallet, type Connected, type Installed, installedWallets, openSession, type Session } from "./chain";
 import { ENV_KEY, NETWORK } from "./config";
+import { Flow, Ladder, pct, TermSheet, yieldOf } from "./market";
+import { Act, Investor, Keeper, Vendor } from "./panes";
+import { SAMPLE, SAMPLE_ADDRESS, sampleSession, sampleSnapshot } from "./sample";
+import type { ClaimInfo, Snapshot, Tab } from "./types";
 
-type Tab = "overview" | "vendor" | "investor" | "keeper";
+const SPEC = "https://github.com/Abraham2106/ripman/blob/main/spec/milestone-receivable.md";
+const REPO = "https://github.com/Abraham2106/ripman";
 
-type Snapshot = {
-  advances: app.Advance[];
-  listings: app.Listing[];
-  settlements: app.Settlement[];
-  mine: string[];
-  treasury: bigint;
-  at: number;
-};
+const TABS: { id: Tab; label: string }[] = [
+  { id: "vendor", label: "Sell payouts" },
+  { id: "investor", label: "Buy claims" },
+  { id: "keeper", label: "Settle" },
+];
 
-/** What we know about a claim: the payout it is for, settled or not. */
-type ClaimInfo = { unit: string; lovelace: bigint; maturation?: number; settled: boolean };
+/** Lovelace as a figure and its unit, for the ledger. */
+function Ada({ l }: { l?: bigint }) {
+  if (l === undefined) return <>—</>;
+  const n = (Number(l) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  return <>{n}<small>ada</small></>;
+}
+
+const short = (a: string) => `${a.slice(0, 12)}…${a.slice(-6)}`;
 
 export function App() {
   const [apiKey, setApiKey] = useState(ENV_KEY);
-  const [session, setSession] = useState<Session>();
+  const [session, setSession] = useState<Session | undefined>(SAMPLE ? sampleSession(NETWORK) : undefined);
   const [wallets, setWallets] = useState<Installed[]>([]);
-  const [conn, setConn] = useState<Connected>();
+  const [conn, setConn] = useState<Connected | undefined>(SAMPLE ? { wallet: {} as app.Wallet, address: SAMPLE_ADDRESS } : undefined);
   const [snap, setSnap] = useState<Snapshot>();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("investor");
   const [busy, setBusy] = useState<string>();
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<{ at: string; line: string }[]>([]);
   const [error, setError] = useState<string>();
+  const [connecting, setConnecting] = useState(false);
+  // The hero print runs once its image has arrived, never over an empty plate.
+  const [inked, setInked] = useState(false);
+  const steps = usePrintOnView<HTMLDivElement>();
 
-  const say = (line: string) => setLog((l) => [`${new Date().toLocaleTimeString()}  ${line}`, ...l].slice(0, 30));
+  const say = (line: string) => setLog((l) => [{ at: new Date().toLocaleTimeString(), line }, ...l].slice(0, 30));
 
   useEffect(() => {
     installedWallets().then(setWallets, () => setWallets([]));
-    if (NETWORK === "devnet" || ENV_KEY) void connect(ENV_KEY);
+    if (!SAMPLE && (NETWORK === "devnet" || ENV_KEY)) void connect(ENV_KEY);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -48,6 +60,7 @@ export function App() {
 
   const refresh = useCallback(async () => {
     if (!session) return;
+    if (SAMPLE) return setSnap(sampleSnapshot());
     const r = session.ripman;
     const t = r.deployment.scripts?.treasury;
     const [advances, listings, settlements, mine, treasuryUtxos] = await Promise.all([
@@ -91,282 +104,334 @@ export function App() {
     }
   }
 
-  const fake = NETWORK !== "mainnet";
+  const test = NETWORK !== "mainnet";
+  const held = snap?.advances.reduce((s, a) => s + a.held, 0n);
+  const waiting = snap?.settlements.reduce((s, x) => s + x.lovelace, 0n);
+  const feeBps = session?.ripman.deployment.fee?.bps ?? 0;
+  const fee = session ? feeBps / 100 : undefined;
+  const treasuryAddr = session?.ripman.deployment.scripts?.treasury?.treasuryAddress;
+  const pane = { session: session!, conn, snap, claims, busy: !!busy, run, feeBps };
+  const asked = snap?.listings.reduce((s, l) => s + l.price, 0n);
+  const best = snap?.listings.reduce<number | undefined>((m, l) => {
+    const c = claims.get(l.unit);
+    const y = c && !c.settled ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined;
+    return y !== undefined && (m === undefined || y > m) ? y : m;
+  }, undefined);
+  const stamp = snap ? `Read from the chain at ${new Date(snap.at).toLocaleTimeString()}` : session ? "Reading the chain…" : "Not connected";
 
   return (
-    <main>
-      <header>
-        <h1>Ripman</h1>
-        <span className="badge">{NETWORK}</span>
-        {conn ? (
-          <span className="addr" title={conn.address}>{conn.address.slice(0, 14)}…{conn.address.slice(-6)}</span>
-        ) : (
-          <WalletPicker wallets={wallets} disabled={!session} onPick={(id) => run("Connect wallet", async () => setConn(await connectWallet(id, session!.ripman.net.networkId)))} />
-        )}
-      </header>
-      <p className="lede">Sell a treasury milestone payout today at a discount; whoever holds its claim collects when it matures.</p>
-      {fake && (
-        <p className="fake">FAKE treasury: on {NETWORK} this app runs against our own instance of the Intersect treasury contracts, which anyone may fund vendor contracts from. Amounts are test ada.</p>
+    <>
+      {test && (
+        <div className="strip">
+          <div className="wrap"><b>Test ada</b>On {NETWORK}, Ripman runs against its own demo instance of the Intersect treasury contracts. Anyone may fund vendor contracts from it.</div>
+        </div>
       )}
 
-      {!session && NETWORK !== "devnet" && (
-        <section>
-          <h2>Connect to {NETWORK}</h2>
-          <p>Paste a Demeter API key for {NETWORK}. It stays in this page's memory only.</p>
-          <form onSubmit={(e) => { e.preventDefault(); void connect(apiKey); }}>
-            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Demeter API key" autoComplete="off" />
-            <button type="submit">Connect</button>
-          </form>
-        </section>
-      )}
-
-      {error && <p className="error">{error}</p>}
-      {busy && <p className="busy">{busy}…</p>}
-
-      {session && (
-        <>
+      <div className="wrap">
+        <header className="bar">
+          <a className="mark" href="#top"><strong>Ripman</strong><span>treasury receivables</span></a>
           <nav>
-            {(["overview", "vendor", "investor", "keeper"] as Tab[]).map((t) => (
-              <button key={t} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{t}</button>
-            ))}
-            <button onClick={() => run("Refresh", refresh)} disabled={!!busy}>refresh</button>
+            <a href="#how">How it works</a>
+            <a href="#console">Console</a>
+            <a href={SPEC} target="_blank" rel="noreferrer">Spec</a>
           </nav>
-          {tab === "overview" && <Overview snap={snap} session={session} />}
-          {tab === "vendor" && <Vendor session={session} conn={conn} snap={snap} claims={claims} busy={!!busy} run={run} say={say} />}
-          {tab === "investor" && <Investor session={session} conn={conn} snap={snap} claims={claims} busy={!!busy} run={run} />}
-          {tab === "keeper" && <Keeper session={session} conn={conn} snap={snap} claims={claims} busy={!!busy} run={run} />}
-        </>
-      )}
+          <span className="net">{NETWORK}</span>
+          {conn ? (
+            <span className="who" title={conn.address}>{short(conn.address)}</span>
+          ) : (
+            <WalletPicker wallets={wallets} disabled={!session || !!busy} onPick={(id) => run("Connect wallet", async () => setConn(await connectWallet(id, session!.ripman.net.networkId)))} />
+          )}
+        </header>
 
-      {log.length > 0 && (
-        <section className="log">
-          <h2>Activity</h2>
-          <ul>{log.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        <section className="hero" id="top">
+          <div>
+            <p className="kicker">Cardano treasury · milestone receivables</p>
+            <h1>Get paid for the milestone <em>before</em> it lands.</h1>
+            <p className="lede">
+              A treasury vendor contract pays out on a schedule. Ripman turns each of those payouts into a claim token you can sell today at a discount. Whoever holds the claim when the payout matures collects the ada, and nobody has to trust anybody.
+            </p>
+            <div className="ctas">
+              <a className="btn primary" href="#console">Open the console <span className="arrow down">↓</span></a>
+              <a className="btn" href={SPEC} target="_blank" rel="noreferrer">Read the spec <span className="arrow out">↗</span></a>
+            </div>
+          </div>
+          <figure className="plate" data-inked={inked || undefined}>
+            <div className="ground">
+              <span className="print">
+                <img
+                  className="pixel"
+                  src="/art/hero-mercury.png"
+                  width={768}
+                  height={1152}
+                  fetchPriority="high"
+                  alt="A dithered print of a marble statue of Mercury holding a coin purse"
+                  ref={(el) => { if (el?.complete) setInked(true); }}
+                  onLoad={() => setInked(true)}
+                  onError={() => setInked(true)}
+                />
+              </span>
+            </div>
+            <TermSheet snap={snap} claims={claims} feeBps={feeBps} />
+            <figcaption>Mercury, patron of merchants</figcaption>
+          </figure>
         </section>
-      )}
-    </main>
+      </div>
+
+      <section className="market" aria-label="The market, read from the chain">
+        <div className="wrap">
+          <div className="market-top">
+            <div className="headline">
+              <p className="lbl">In the treasury instance</p>
+              <p className="big"><Ada l={snap?.treasury} /></p>
+              <p className="stamp"><span className={snap ? "dot live" : "dot"} />{stamp}</p>
+            </div>
+            <dl className="stats">
+              <div><dt>Held for milestones</dt><dd><Ada l={held} /></dd><p>{snap ? `across ${snap.advances.length} open advance${snap.advances.length === 1 ? "" : "s"}` : "\u00a0"}</p></div>
+              <div><dt>Claims for sale</dt><dd>{snap ? snap.listings.length : "—"}</dd><p>{asked !== undefined ? <><Ada l={asked} /> asked</> : "\u00a0"}</p></div>
+              <div><dt>Best yield on offer</dt><dd className="hot">{snap ? pct(best) : "—"}</dd><p>a year, after the {fee ?? 0}% fee</p></div>
+              <div><dt>Awaiting holders</dt><dd><Ada l={waiting} /></dd><p>in the claim vault</p></div>
+            </dl>
+          </div>
+          <Ladder snap={snap} />
+          <ul className="facts-row">
+            <li>Treasury contracts vendored unchanged</li>
+            <li>Validators written in Aiken</li>
+            <li>Your wallet signs every action</li>
+            <li>Platform fee {fee ?? 0}%, taken at settlement</li>
+          </ul>
+        </div>
+      </section>
+
+      <div className="wrap">
+
+        <section className="how" id="how">
+          <h2>Three parties, one claim token, no middleman.</h2>
+          <Flow />
+          <div className="steps" ref={steps.ref} data-print={steps.state}>
+            <article className="step">
+              <img className="pixel" src="/art/vendor-hand.png" width={480} height={480} loading="lazy" decoding="async" alt="" />
+              <span className="n">01 · Vendor</span>
+              <h3>Sell a payout</h3>
+              <p>Open an advance on up to three of your contract's milestones. Each one mints a claim; list any of them at the price you want.</p>
+            </article>
+            <article className="step">
+              <img className="pixel" src="/art/investor-scale.png" width={480} height={480} loading="lazy" decoding="async" alt="" />
+              <span className="n">02 · Investor</span>
+              <h3>Buy the claim</h3>
+              <p>Pay less than the payout today. The discount is your return when the milestone matures, and the claim can change hands again before then.</p>
+            </article>
+            <article className="step">
+              <img className="pixel" src="/art/keeper-key.png" width={480} height={480} loading="lazy" decoding="async" alt="" />
+              <span className="n">03 · Keeper</span>
+              <h3>Settle and deliver</h3>
+              <p>Once a payout matures, anyone can move it into the claim vault and deliver it to whoever holds the claim. No signatures from either side.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="console" id="console">
+          <div className="console-head">
+            <h2 className="title">Console</h2>
+            <p className="sub">Sell a payout, buy a claim, or settle what has matured. Each action is one Cardano transaction, built here and signed in your wallet.</p>
+          </div>
+
+          <div className="desk">
+            <div className="desk-bar">
+              {session ? <Tabs tab={tab} onChange={setTab} /> : <span className="desk-title">Ripman desk</span>}
+              <div className="desk-meta">
+                <span className="net">{NETWORK}</span>
+                <span className="when">{snap ? new Date(snap.at).toLocaleTimeString() : "—"}</span>
+                {session && <Act className="quiet" disabled={!!busy} onAct={() => run("Refresh", refresh)} title="Refresh from chain">Refresh <span className="arrow spin">↻</span></Act>}
+              </div>
+            </div>
+            <div className="desk-body">
+            <div className="pane" {...(session ? { role: "tabpanel", id: "desk", "aria-labelledby": `tab-${tab}` } : {})}>
+              {SAMPLE && <p className="notice sample">Sample data for layout review. None of it is on chain and every action is refused.</p>}
+
+              {!session && NETWORK !== "devnet" && (
+                <div className="connect">
+                  <h3>Connect to {NETWORK}</h3>
+                  <p className="sub">Ripman reads the chain through Demeter. Paste an API key for {NETWORK}; it stays in this page's memory and is never stored.</p>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setConnecting(true);
+                      await connect(apiKey);
+                      setConnecting(false);
+                    }}
+                  >
+                    <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="dmtr_…" autoComplete="off" aria-label="Demeter API key" />
+                    <button className="primary act" type="submit" disabled={connecting} data-pending={connecting || undefined} aria-busy={connecting || undefined}>
+                      <span className="act-label">Connect</span>
+                      <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+                    </button>
+                  </form>
+                  {/* Under the form, not above it: a refusal must not push the field away. */}
+                  {error && <p className="notice error">{error}</p>}
+                </div>
+              )}
+              {!session && NETWORK === "devnet" && <p className="empty">Connecting to the local devnet…</p>}
+
+              {session && tab === "vendor" && <Vendor {...pane} say={say} />}
+              {session && tab === "investor" && <Investor {...pane} />}
+              {session && tab === "keeper" && <Keeper {...pane} />}
+            </div>
+
+            <aside className="side">
+              <h4>Session</h4>
+              <dl className="facts">
+                <div><dt>Network</dt><dd>{NETWORK}</dd></div>
+                <div><dt>Wallet</dt><dd>{conn ? short(conn.address) : "not connected"}</dd></div>
+                {treasuryAddr && <div><dt>Treasury</dt><dd title={treasuryAddr}>{short(treasuryAddr)}</dd></div>}
+              </dl>
+              <h4>Activity</h4>
+              {log.length === 0 ? (
+                <p className="muted mono">Nothing yet.</p>
+              ) : (
+                <ul className="log">{log.map((l, i) => <li key={i}><time>{l.at}</time>{l.line}</li>)}</ul>
+              )}
+            </aside>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer className="foot">
+        <img className="pixel" src="/art/column-fragment.png" width={1200} height={800} loading="lazy" decoding="async" alt="" />
+        <div className="wrap">
+          <div>
+            <strong>Ripman</strong>
+            <p>Built on the Intersect / SundaeSwap treasury contracts, vendored unchanged. The holder's exit never depends on Ripman's upgradeable logic.</p>
+            <p className="muted">Not deployed to mainnet.</p>
+            <div className="links">
+              <a href={SPEC} target="_blank" rel="noreferrer">Spec</a>
+              <a href={REPO} target="_blank" rel="noreferrer">Source</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <Status busy={busy} error={session ? error : undefined} log={log} onDismiss={() => setError(undefined)} />
+    </>
   );
 }
 
-function WalletPicker({ wallets, disabled, onPick }: { wallets: Installed[]; disabled: boolean; onPick: (id: string) => void }) {
-  if (wallets.length === 0) return <span className="muted">No CIP-30 wallet found in this browser</span>;
+/** The three desks as a segmented control: one ink plate that slides under the labels. */
+function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Switching by keyboard is instant; only a click gets the slide.
+  const [instant, setInstant] = useState(false);
+  const at = TABS.findIndex((t) => t.id === tab);
+
+  function onKey(e: KeyboardEvent) {
+    const n = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (n === undefined) return;
+    e.preventDefault();
+    const next = (n + TABS.length) % TABS.length;
+    setInstant(true);
+    onChange(TABS[next]!.id);
+    refs.current[next]?.focus();
+  }
+
+  return (
+    <div className="tabs" role="tablist" aria-label="Console desks" style={{ "--at": at } as CSSProperties} data-instant={instant || undefined}>
+      {TABS.map((t, i) => (
+        <button
+          key={t.id}
+          ref={(el) => { refs.current[i] = el; }}
+          role="tab"
+          id={`tab-${t.id}`}
+          aria-controls="desk"
+          aria-selected={i === at}
+          tabIndex={i === at ? 0 : -1}
+          onClick={() => { setInstant(false); onChange(t.id); }}
+          onKeyDown={onKey}
+        >
+          {t.label}
+        </button>
+      ))}
+      <div className="tabs-ink" aria-hidden="true">{TABS.map((t) => <span key={t.id}>{t.label}</span>)}</div>
+    </div>
+  );
+}
+
+type Ticket = { kind: "busy" | "error" | "done"; text: string };
+const KIND = { busy: "Working", error: "Refused", done: "Done" };
+
+/**
+ * One ticket, bottom right, for whatever the console is doing: working, a
+ * refusal (it stays until dismissed) or the last thing that went through
+ * (it leaves on its own). It floats, so no row moves under the pointer when
+ * an action starts or fails.
+ */
+function Status({ busy, error, log, onDismiss }: { busy?: string; error?: string; log: { line: string }[]; onDismiss: () => void }) {
+  const [recent, setRecent] = useState<string>();
+  const latest = log[0]?.line;
+  useEffect(() => {
+    if (!latest) return;
+    setRecent(latest);
+    const t = setTimeout(() => setRecent(undefined), 4000);
+    return () => clearTimeout(t);
+  }, [log, latest]);
+
+  const now: Ticket | undefined = busy
+    ? { kind: "busy", text: `${busy}…` }
+    : error
+      ? { kind: "error", text: error }
+      : recent
+        ? { kind: "done", text: recent }
+        : undefined;
+  // Keep the last ticket's words while it leaves, so it doesn't empty out mid-exit.
+  const last = useRef<Ticket>(undefined);
+  if (now) last.current = now;
+  const shown = now ?? last.current;
+
+  return (
+    <div className="ticket" role="status" aria-live="polite" data-open={now ? "" : undefined} data-kind={shown?.kind} inert={!now}>
+      {shown && (
+        <>
+          <span className="mk" aria-hidden="true" />
+          <div>
+            <b>{KIND[shown.kind]}</b>
+            <p>{shown.text}</p>
+          </div>
+          {shown.kind === "error" && <button className="quiet x" onClick={onDismiss} aria-label="Dismiss">✕</button>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Mark a block of prints to run once, the first time it scrolls into view. */
+function usePrintOnView<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [state, setState] = useState<"wait" | "run">("wait");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return setState("run");
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        setState("run");
+        io.disconnect();
+      },
+      { rootMargin: "0px 0px -15% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return { ref, state };
+}
+
+function WalletPicker({ wallets, disabled, onPick }: { wallets: Installed[]; disabled: boolean; onPick: (id: string) => Promise<void> }) {
+  if (wallets.length === 0) return <span className="mono muted">No CIP-30 wallet</span>;
   return (
     <span className="wallets">
       {wallets.map((w) => (
-        <button key={w.id} disabled={disabled} onClick={() => onPick(w.id)}>
+        <Act key={w.id} disabled={disabled} onAct={() => onPick(w.id)}>
           <img src={w.icon} alt="" width={16} height={16} /> {w.name}
-        </button>
+        </Act>
       ))}
     </span>
-  );
-}
-
-type Props = {
-  session: Session;
-  conn?: Connected;
-  snap?: Snapshot;
-  claims: Map<string, ClaimInfo>;
-  busy: boolean;
-  run: (label: string, f: () => Promise<string | void>) => Promise<void>;
-};
-
-function Overview({ snap, session }: { snap?: Snapshot; session: Session }) {
-  if (!snap) return <p className="muted">Reading the chain…</p>;
-  const held = snap.advances.reduce((s, a) => s + a.held, 0n);
-  const waiting = snap.settlements.reduce((s, x) => s + x.lovelace, 0n);
-  const t = session.ripman.deployment.scripts?.treasury;
-  return (
-    <section>
-      <h2>On chain now</h2>
-      <dl className="stats">
-        <div><dt>Treasury</dt><dd>{ada(snap.treasury)}</dd></div>
-        <div><dt>Open advances</dt><dd>{snap.advances.length}</dd></div>
-        <div><dt>Held for milestones</dt><dd>{ada(held)}</dd></div>
-        <div><dt>Claims for sale</dt><dd>{snap.listings.length}</dd></div>
-        <div><dt>Settled, waiting for holders</dt><dd>{ada(waiting)}</dd></div>
-      </dl>
-      <p className="muted">Read from the chain at {new Date(snap.at).toLocaleTimeString()}. Platform fee: {(session.ripman.deployment.fee?.bps ?? 0) / 100}% of each payout at settlement (a placeholder).</p>
-      {t && <p className="muted mono">treasury {t.treasuryAddress}</p>}
-    </section>
-  );
-}
-
-function needWallet(conn?: Connected) {
-  return conn ? null : <p className="muted">Connect a wallet to act.</p>;
-}
-
-type Row = { date: string; amount: string };
-
-function Vendor({ session, conn, snap, claims, busy, run, say }: Props & { say: (l: string) => void }) {
-  const r = session.ripman;
-  const [rows, setRows] = useState<Row[]>([{ date: "", amount: "" }]);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const mine = snap?.mine ?? [];
-  const myListings = (snap?.listings ?? []).filter((l) => l.seller === conn?.address);
-
-  const open = () =>
-    run("Open advance", async () => {
-      const payouts = rows.map((row) => {
-        const maturation = new Date(row.date).getTime();
-        if (!Number.isFinite(maturation)) throw new Error("Every milestone needs a date.");
-        return { maturation, lovelace: toLovelace(row.amount) };
-      });
-      const a = await r.openAdvance(conn!.wallet, payouts, (s) => say(s));
-      say(`advance opened: ${a.milestones.length} claims, ${ada(a.held)} held`);
-    });
-
-  return (
-    <section>
-      <h2>Open an advance</h2>
-      {needWallet(conn)}
-      <p>One claim token per milestone payout goes to your wallet. Sell any of them today; the buyer collects when it matures.</p>
-      {rows.map((row, i) => (
-        <div className="row" key={i}>
-          <label>Matures <input type="datetime-local" value={row.date} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} /></label>
-          <label>Payout (ada) <input inputMode="decimal" value={row.amount} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} /></label>
-          {rows.length > 1 && <button onClick={() => setRows(rows.filter((_, j) => j !== i))}>remove</button>}
-        </div>
-      ))}
-      <div className="row">
-        {rows.length < 3 && <button onClick={() => setRows([...rows, { date: "", amount: "" }])}>add milestone</button>}
-        <button className="primary" disabled={!conn || busy} onClick={open}>Open advance</button>
-      </div>
-
-      <h2>Your claims</h2>
-      {mine.length === 0 && <p className="muted">None in this wallet.</p>}
-      <table>
-        <tbody>
-          {mine.map((unit) => {
-            const c = claims.get(unit);
-            return (
-              <tr key={unit}>
-                <td>{c ? ada(c.lovelace) : "?"}</td>
-                <td>{c?.settled ? "settled, in the vault" : c?.maturation ? `matures ${when(c.maturation)}` : ""}</td>
-                <td>
-                  <input inputMode="decimal" placeholder="price in ada" value={prices[unit] ?? ""} onChange={(e) => setPrices({ ...prices, [unit]: e.target.value })} />
-                  <button disabled={busy} onClick={() => run("List claim", () => r.list(conn!.wallet, unit, toLovelace(prices[unit] ?? "")))}>list</button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {myListings.length > 0 && (
-        <>
-          <h2>Your listings</h2>
-          <table>
-            <tbody>
-              {myListings.map((l) => (
-                <tr key={l.unit}>
-                  <td>{ada(claims.get(l.unit)?.lovelace ?? 0n)} payout</td>
-                  <td>for {ada(l.price)}</td>
-                  <td><button disabled={busy} onClick={() => run("Cancel listing", () => r.cancel(conn!.wallet, l))}>cancel</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </section>
-  );
-}
-
-function Investor({ session, conn, snap, claims, busy, run }: Props) {
-  const r = session.ripman;
-  const listings = (snap?.listings ?? []).filter((l) => l.seller !== conn?.address);
-  const mine = snap?.mine ?? [];
-  return (
-    <section>
-      <h2>Claims for sale</h2>
-      {needWallet(conn)}
-      {listings.length === 0 && <p className="muted">Nothing listed right now.</p>}
-      <table>
-        <thead><tr><th>You pay</th><th>You collect</th><th>Discount</th><th>Matures</th><th /></tr></thead>
-        <tbody>
-          {listings.map((l) => {
-            const c = claims.get(l.unit);
-            const discount = c && c.lovelace > 0n ? Number(((c.lovelace - l.price) * 10000n) / c.lovelace) / 100 : undefined;
-            return (
-              <tr key={l.unit}>
-                <td>{ada(l.price)}</td>
-                <td>{c ? ada(c.lovelace) : "?"}</td>
-                <td>{discount !== undefined ? `${discount}%` : ""}</td>
-                <td>{c?.settled ? "already settled" : c?.maturation ? when(c.maturation) : ""}</td>
-                <td><button disabled={!conn || busy} onClick={() => run("Buy claim", () => r.buy(conn!.wallet, l))}>buy</button></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="muted">The amount you collect is the payout after the platform fee is taken at settlement.</p>
-
-      <h2>Your claims</h2>
-      {mine.length === 0 && <p className="muted">None in this wallet.</p>}
-      <table>
-        <tbody>
-          {mine.map((unit) => {
-            const c = claims.get(unit);
-            return (
-              <tr key={unit}>
-                <td>{c ? ada(c.lovelace) : "?"}</td>
-                <td>{c?.settled ? "settled, ready to collect" : c?.maturation ? `matures ${when(c.maturation)}` : ""}</td>
-                <td>{c?.settled && <button disabled={busy} onClick={() => run("Collect payout", () => r.exit(conn!.wallet, unit))}>collect</button>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function Keeper({ session, conn, snap, busy, run }: Props) {
-  const r = session.ripman;
-  const due = (snap?.advances ?? []).filter((a) => a.milestones.some((m) => m.state === "matured"));
-  return (
-    <section>
-      <h2>Matured payouts to settle</h2>
-      <p>Anyone can do this. Settling moves matured payouts from the treasury's vendor contract into the claim vault; delivering pays a settled payout to whoever holds its claim. Neither needs the vendor's or the holder's signature.</p>
-      {needWallet(conn)}
-      {due.length === 0 && <p className="muted">Nothing has matured.</p>}
-      <table>
-        <tbody>
-          {due.map((a) => (
-            <tr key={`${a.utxo.input.txHash}#${a.utxo.input.outputIndex}`}>
-              <td>{a.milestones.filter((m) => m.state === "matured").length} matured</td>
-              <td>{ada(a.milestones.filter((m) => m.state === "matured").reduce((s, m) => s + m.lovelace, 0n))}</td>
-              <td><button disabled={!conn || busy} onClick={() => run("Settle", () => r.settle(conn!.wallet, a))}>settle</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2>Settled payouts to deliver</h2>
-      {(snap?.settlements ?? []).length === 0 && <p className="muted">The vault is empty.</p>}
-      <table>
-        <tbody>
-          {(snap?.settlements ?? []).map((s) => (
-            <tr key={s.unit}>
-              <td>{ada(s.lovelace)}</td>
-              <td>
-                <button
-                  disabled={!conn || busy}
-                  onClick={() =>
-                    run("Deliver", async () => {
-                      const holder = await r.holderOf(s.unit);
-                      if (!holder) throw new Error("Could not find a single holder for this claim.");
-                      return r.deliver(conn!.wallet, s, holder);
-                    })
-                  }
-                >
-                  deliver
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   );
 }
