@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import type { Connected } from "./chain";
-import { ada, toLovelace, when } from "./format";
+import { netPayout, discountedPrice, ada, toLovelace, when } from "./format";
 import { room } from "./charts";
 import { discountOf, pct, yieldOf } from "./market";
 import { Countdown, left, useClock } from "./motion";
@@ -50,11 +50,12 @@ const inDays = (ms: number) => {
 
 /** What a typed asking price means to a buyer, before it is listed. */
 function quoteFor(text: string | undefined, payout?: bigint, maturation?: number, feeBps = 0) {
-  const n = Number(text);
-  if (!text || !payout || !Number.isFinite(n) || n <= 0) return undefined;
-  const price = BigInt(Math.round(n * 1e6));
+  if (!text || !payout) return undefined;
+  let price: bigint;
+  try { price = toLovelace(text); } catch { return undefined; }
   const y = yieldOf(price, payout, maturation, feeBps);
-  return `${pct(discountOf(price, payout))} off${y !== undefined ? ` · buyer earns ${pct(y)} a year` : ""}`;
+  const net = netPayout(payout, feeBps);
+  return `Net ${ada(net)} · fee ${ada(payout - net)} · ${price > net ? "price exceeds net · " : ""}${pct(discountOf(price, payout))} off${y !== undefined ? ` · estimated annual yield ${pct(y)}` : ""}`;
 }
 
 function NeedWallet({ conn }: { conn?: Connected }) {
@@ -68,7 +69,7 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
   const [rows, setRows] = useState<Row[]>([{ date: "", amount: "" }]);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const mine = snap?.mine ?? [];
-  const myListings = (snap?.listings ?? []).filter((l) => l.seller === conn?.address);
+  const myListings = [...(snap?.listings ?? []), ...(snap?.blocked ?? [])].filter((l) => l.seller === conn?.address);
   const set = (i: number, patch: Partial<Row>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   const open = () =>
@@ -115,11 +116,11 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
               return (
                 <tr key={unit}>
                   <td className="amt r" data-label="Payout"><Amount l={c?.lovelace} /></td>
-                  <td className="state" data-label="Status">{c?.settled ? "Settled, in the vault" : c?.maturation ? `Matures ${inDays(c.maturation)}` : ""}</td>
+                  <td className="state" data-label="Status">{c?.settled ? "Settled, in the vault" : c?.maturation ? `Matures ${inDays(c.maturation)}` : "No confirmed backing"}</td>
                   <td className="ask">
                     <span className="inline">
                       <input inputMode="decimal" placeholder="price, ada" aria-label="Asking price in ada" value={prices[unit] ?? ""} onChange={(e) => setPrices({ ...prices, [unit]: e.target.value })} />
-                      <Act disabled={busy} onAct={() => run("List claim", () => r.list(conn!.wallet, unit, toLovelace(prices[unit] ?? "")))}>List</Act>
+                      <Act disabled={busy || !c} onAct={() => run("List claim", () => r.list(conn!.wallet, unit, toLovelace(prices[unit] ?? "")))}>List</Act>
                     </span>
                     {c && !c.settled && (
                       <Discount
@@ -146,9 +147,11 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
             <tbody>
               {myListings.map((l) => (
                 <tr key={l.unit}>
-                  <td className="amt r" data-label="Payout"><Amount l={claims.get(l.unit)?.lovelace ?? 0n} /></td>
-                  <td className="amt r" data-label="Asking"><Fig l={l.price} /></td>
-                  <td className="off r" data-label="Buyer's yield">{(() => { const c = claims.get(l.unit); return pct(c ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined); })()}</td>
+                  <td className="amt r" data-label="Payout"><Amount l={claims.get(l.unit)?.lovelace} /></td>
+                  <td className="amt r" data-label="Asking"><Fig l={l.price} />
+                    {l.inspection?.reason && <p className="evidence">{l.inspection.state} · {l.inspection.message}</p>}
+                  </td>
+                  <td className="off r" data-label="Buyer's yield">{(() => { const c = claims.get(l.unit); return pct(c && !l.inspection?.reason && l.inspection?.net !== undefined ? yieldOf(l.price, l.inspection.net, c.maturation) : undefined); })()}</td>
                   <td className="r go grow"><Act className="quiet" disabled={busy} onAct={() => run("Cancel listing", () => r.cancel(conn!.wallet, l))}>Cancel</Act></td>
                 </tr>
               ))}
@@ -160,44 +163,78 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
   );
 }
 
-export function Investor({ session, conn, snap, claims, busy, run, feeBps }: PaneProps) {
+export function Investor({ session, conn, snap, claims, busy, run, feeBps, refreshOffers }: PaneProps & { refreshOffers: () => Promise<void> }) {
+  const now = useClock();
   const r = session.ripman;
   // Best yield first: that is the question a buyer comes with.
   const listings = (snap?.listings ?? [])
     .filter((l) => l.seller !== conn?.address)
     .map((l) => {
       const c = claims.get(l.unit);
-      return { l, c, y: c ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined };
+      return { l, c, y: c && l.inspection?.net !== undefined ? yieldOf(l.price, l.inspection.net, c.maturation) : undefined };
     })
     .sort((a, b) => (b.y ?? -Infinity) - (a.y ?? -Infinity));
   const asked = listings.reduce((s, x) => s + x.l.price, 0n);
+  const expectedNet = listings.every(x => x.l.inspection?.net !== undefined)
+    ? listings.reduce((s, x) => s + x.l.inspection!.net!, 0n) : undefined;
   const mine = snap?.mine ?? [];
   return (
     <>
       <h3>Claims for sale</h3>
-      <p className="sub">You pay the asking price now and collect the payout, less the platform fee, once it matures and is settled.</p>
+      <p className="sub">Only verified offers are available. Oversight can pause or reclaim unsettled payouts under treasury rules. Network fees are separate.</p>
       <NeedWallet conn={conn} />
       {listings.length === 0 ? (
-        <p className="empty">Nothing is listed right now.</p>
+        <p className="empty">No verified offers are available right now.</p>
       ) : (
         <>
         <p className="tally">
           <span><b>{listings.length}</b> for sale</span>
           <span><b>{ada(asked).slice(0, -4)}</b> ada asked</span>
+          {expectedNet !== undefined && <>
+            <span><b>{ada(expectedNet)}</b> expected net</span>
+            <span><b>{ada(expectedNet - asked)}</b> before network fees</span>
+          </>}
           <span>best <b className="hot">{pct(listings[0]!.y)}</b> a year</span>
         </p>
         <table>
-          <thead><tr><th className="r">You pay</th><th className="r">You collect</th><th className="r">Discount</th><th className="r">Yield, a year</th><th>Matures</th><th /></tr></thead>
+          <thead><tr><th className="r">You pay</th><th className="r">Expected net</th><th className="r">Discount</th><th className="r">Yield, a year</th><th>Matures</th><th /></tr></thead>
           <tbody>
             {listings.map(({ l, c, y }) => {
+              const expired = l.inspection?.expiresAt !== undefined && now > l.inspection.expiresAt;
               return (
                 <tr key={l.unit}>
-                  <td className="amt r" data-label="You pay"><Fig l={l.price} /></td>
-                  <td className="amt r" data-label="You collect"><Amount l={c?.lovelace} /></td>
+                  <td className="amt r" data-label="You pay"><Fig l={l.price} />
+                    {l.inspection && <details className="evidence">
+                      <summary>{l.inspection.network === "sample" ? "Sample" : "Verified"} · {l.inspection.state}</summary>
+                      <p>{l.inspection.network} · Demo treasury · Fund</p>
+                      <p>Face <Amount l={l.inspection.face} /> · Fee <Amount l={l.inspection.fee} /> · Net <Amount l={l.inspection.net} /></p>
+                      <p>Claim <code>{l.unit}</code></p>
+                      <p>Treasury <code>{l.inspection.treasury}</code></p>
+                      {l.inspection.funding && <p>Funding <code>{l.inspection.funding.txHash}#{l.inspection.funding.outputIndex}</code></p>}
+                      {l.inspection.backing && <p>Backing <code>{l.inspection.backing.txHash}#{l.inspection.backing.outputIndex}</code></p>}
+                      {l.inspection.treasuryRoot && <p>Treasury origin <code>{l.inspection.treasuryRoot.txHash}#{l.inspection.treasuryRoot.outputIndex}</code></p>}
+                      {l.inspection.margin !== undefined && <p>Net minus price <Amount l={l.inspection.margin} /> before network fees</p>}
+                      <p>Checked {when(l.inspection.observedAt)}</p>
+                    </details>}
+                  </td>
+                  <td className="amt r" data-label="Expected net"><Amount l={l.inspection?.net} /></td>
                   <td className="num r" data-label="Discount">{c ? pct(discountOf(l.price, c.lovelace)) : ""}</td>
                   <td className="off r" data-label="Yield, a year">{pct(y)}</td>
                   <td className="state" data-label="Matures" title={c?.maturation ? when(c.maturation) : undefined}>{c?.settled ? "Already settled" : c?.maturation ? inDays(c.maturation) : ""}</td>
-                  <td className="r go"><Act className="primary" disabled={!conn || busy} onAct={() => run("Buy claim", () => r.buy(conn!.wallet, l))}>Buy</Act></td>
+                  <td className="r go">
+                    <details className="evidence" key={[l.utxo.input.txHash, l.utxo.input.outputIndex, l.inspection?.backing?.txHash, l.inspection?.backing?.outputIndex, l.inspection?.state, l.price, l.inspection?.net, l.seller, conn?.address].join(":")}>
+                      <summary>Review purchase</summary>
+                      <p>Pay {ada(l.price)} to <code>{l.seller}</code></p>
+                      <p>Expected net <Amount l={l.inspection?.net} /> before network costs.</p>
+                      {l.inspection?.net !== undefined && l.price > l.inspection.net && <p>Price exceeds the expected payout.</p>}
+                      {!conn && <p>Connect a wallet to buy.</p>}
+                      {l.inspection?.oversight?.canSweep && <p>Oversight can pause or reclaim this payout.</p>}
+                      {l.inspection?.network === "sample" && <p>Sample only. Purchases disabled.</p>}
+                      {expired && <p>Quote expired. Refresh and review the terms again.</p>}
+                      {expired ? <Act className="quiet" disabled={busy} onAct={refreshOffers}>Refresh offers</Act> :
+                      <Act className="primary" disabled={!conn || busy || l.inspection?.network === "sample" || !l.inspection?.purchasable || l.inspection.net === undefined} onAct={() => run("Buy claim", () => r.buy(conn!.wallet, l))}>Buy</Act>}
+                    </details>
+                  </td>
                 </tr>
               );
             })}
@@ -206,6 +243,15 @@ export function Investor({ session, conn, snap, claims, busy, run, feeBps }: Pan
         </>
       )}
 
+      {!!snap?.blocked?.length && <section>
+        <h3>Unavailable offers</h3>
+        <p className="sub">Excluded from market totals. Verification runs again on new blocks.</p>
+        {snap.blocked.map(l => <details className="evidence" key={l.utxo.input.txHash + ":" + l.utxo.input.outputIndex}>
+          <summary>{l.inspection?.state} · {l.unit.slice(-12)} · {l.inspection?.message}</summary>
+          <code>{l.unit}</code>
+          <p>{session.network} · Asked {ada(l.price)} · Purchase unavailable</p>
+        </details>)}
+      </section>}
       <h3>Your claims</h3>
       {mine.length === 0 ? (
         <p className="empty">No claims in this wallet.</p>
@@ -220,7 +266,7 @@ export function Investor({ session, conn, snap, claims, busy, run, feeBps }: Pan
               return (
                 <tr key={unit}>
                   <td className="amt r" data-label="Payout"><Amount l={c?.lovelace} /></td>
-                  <td className={c?.settled ? "state ready" : "state"} data-label="Status">{c?.settled ? "Settled, ready to collect" : c?.maturation ? <>Matures in <Countdown to={c.maturation} done="now, waiting to be settled" /></> : ""}</td>
+                  <td className={c?.settled ? "state ready" : "state"} data-label="Status">{c?.settled ? "Settled, ready to collect" : c?.maturation ? <>Matures in <Countdown to={c.maturation} done="now, waiting to be settled" /></> : "No confirmed backing"}</td>
                   <td className="r go">{c?.settled && <Act className="primary" disabled={busy} onAct={() => run("Collect payout", () => r.exit(conn!.wallet, unit))}>Collect</Act>}</td>
                 </tr>
               );
@@ -313,9 +359,9 @@ export function Keeper({ session, conn, snap, busy, run }: PaneProps) {
  * that writes the price into the field, and follows the field when it is typed.
  */
 function Discount({ payout, price, onPrice }: { payout: bigint; price?: string; onPrice: (p: string) => void }) {
-  const p = Number(price);
-  const pay = Number(payout) / 1e6;
-  const off = price && Number.isFinite(p) && p > 0 ? Math.min(30, Math.max(0, (1 - p / pay) * 100)) : 0;
+  let discount: number | undefined;
+  try { discount = discountOf(toLovelace(price ?? ""), payout); } catch { /* empty or incomplete input */ }
+  const off = Math.min(30, Math.max(0, discount ?? 0));
   return (
     <label className="discount">
       <span>Discount</span>
@@ -326,10 +372,10 @@ function Discount({ payout, price, onPrice }: { payout: bigint; price?: string; 
         step={0.25}
         value={off}
         style={{ "--k": `${(off / 30) * 100}%` } as CSSProperties}
-        onChange={(e) => onPrice((pay * (1 - Number(e.target.value) / 100)).toFixed(2))}
+        onChange={(e) => onPrice(discountedPrice(payout, Math.round(Number(e.target.value) * 100)))}
         aria-valuetext={`${off.toFixed(2)}% off`}
       />
-      <b>{off.toFixed(2)}%</b>
+      <b>{discount === undefined ? "—" : discount.toFixed(2) + "%"}</b>
     </label>
   );
 }
@@ -339,8 +385,7 @@ function Portfolio({ units, claims, feeBps }: { units: string[]; claims: Map<str
   const cs = units.map((u) => claims.get(u)).filter((c): c is import("./types").ClaimInfo => !!c);
   // A settled claim's amount is already net of the fee; a waiting one pays the fee at settlement.
   const ready = cs.filter((c) => c.settled).reduce((s, c) => s + c.lovelace, 0n);
-  const waiting = cs.filter((c) => !c.settled).reduce((s, c) => s + c.lovelace, 0n);
-  const net = ready + (waiting * BigInt(10_000 - feeBps)) / 10_000n;
+  const net = cs.reduce((sum, c) => sum + (c.settled ? c.lovelace : netPayout(c.lovelace, feeBps)), 0n);
   const next = cs.filter((c) => !c.settled && c.maturation).map((c) => c.maturation!).sort((a, b) => a - b)[0];
   return (
     <p className="tally">

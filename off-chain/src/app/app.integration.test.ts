@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Chain } from "../chain.js";
 import { hasBundledBlueprint } from "../contract.js";
@@ -60,6 +60,15 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     app = new Ripman(net, d);
   }, 600_000);
 
+  it("rejects inconsistent deployment fees and offer scripts", () => {
+    const d = structuredClone(app.deployment);
+    d.fee!.bps++;
+    expect(() => new Ripman(app.net, d)).toThrow(/Deployment/);
+    d.fee!.bps--;
+    d.scripts!.claimOffer.scriptHash = "00".repeat(28);
+    expect(() => new Ripman(app.net, d)).toThrow(/Deployment/);
+  });
+
   it("opens an advance: guard, vendor contract from the demo treasury, one claim per milestone", async () => {
     const now = await chainNow();
     m1 = now + 70_000;
@@ -89,8 +98,24 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
 
   it("lists the first claim and sells it to the investor", async () => {
     await app.list(vendor.wallet, claim1, PRICE);
-    const [l] = await app.listings();
+    const raw = await app.listings();
+    const [l] = (await app.claims.market()).listings;
     expect(l).toMatchObject({ unit: claim1, seller: vendor.address, price: PRICE });
+    const check = await app.claims.inspect(claim1);
+    expect(check).toMatchObject({ origin: "Fund", purchasable: true, net: 99_000_000n, price: PRICE });
+    expect(check.funding).toEqual((await app.advances())[0].utxo.input);
+    const sign = vi.spyOn(investor.wallet, "signTx");
+    const offers = vi.spyOn(app, "listings");
+    try {
+      await expect(app.buy(investor.wallet, raw[0])).rejects.toMatchObject({ code: "changed" });
+      // Simulate cancellation after building but before the wallet prompt.
+      offers.mockResolvedValueOnce(raw).mockResolvedValueOnce([]);
+      await expect(app.buy(investor.wallet, l)).rejects.toMatchObject({ code: "changed" });
+      expect(sign).not.toHaveBeenCalled();
+    } finally {
+      offers.mockRestore();
+      sign.mockRestore();
+    }
     const before = await balanceOf(vendor);
     await app.buy(investor.wallet, l);
     expect(await app.listings()).toHaveLength(0);
@@ -115,6 +140,11 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     const [rest] = await app.advances();
     expect(rest.milestones).toHaveLength(1);
     expect(rest.held).toBe(50_000_000n);
+    const fresh = new Ripman(app.net, app.deployment);
+    const remaining = await fresh.claims.inspect(rest.milestones[0].claimUnit);
+    expect(remaining).toMatchObject({ origin: "Fund", state: "active", backing: rest.utxo.input });
+    const ready = await fresh.claims.inspect(claim1);
+    expect(ready).toMatchObject({ state: "settled", net: 99_000_000n, funding: remaining.funding });
   }, 240_000);
 
   it("lets the investor exit with the payout by burning the claim", async () => {
@@ -130,7 +160,9 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     const [s] = await app.settlements();
     const before = await balanceOf(vendor);
     expect(await app.holderOf(s.unit)).toBe(vendor.address);
-    await app.deliver(keeper.wallet, s, vendor.address);
+    const deliveryTx = await app.deliver(keeper.wallet, s, vendor.address);
+    const fresh = new Ripman(app.net, app.deployment);
+    expect(await fresh.claims.inspect(claim2)).toMatchObject({ state: "delivered", purchasable: false, deliveryTx });
     expect(await app.settlements()).toHaveLength(0);
     expect((await balanceOf(vendor)) - before).toBe(59_400_000n);
   }, 180_000);
@@ -139,6 +171,9 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
     const now = await chainNow();
     const a = await app.openAdvance(vendor.wallet, [{ maturation: now + 30 * 24 * 3600 * 1000, lovelace: 20_000_000n }]);
     expect(a.held).toBe(20_000_000n);
+    expect(await app.claims.inspect(a.milestones[0].claimUnit)).toMatchObject({
+      proof: "indexed-fund", treasuryRoot: { txHash: app.deployment.txs.treasury },
+    });
     expect(await app.advances()).toHaveLength(2);
   }, 300_000);
 

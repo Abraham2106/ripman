@@ -492,7 +492,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .tally b { font-family: var(--figure); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tally b.hot { color: var(--cobalt); }
 td.num { font-family: var(--figure); font-variant-numeric: tabular-nums; white-space: nowrap; }
-td .quote { display: block; margin-top: 6px; font-family: var(--mono); font-size: 11px; color: var(--cobalt); text-align: right; white-space: nowrap; }
+td .quote { max-width: 31ch; overflow-wrap: anywhere; display: block; margin-top: 6px; font-family: var(--mono); font-size: 11px; color: var(--cobalt); text-align: right; white-space: normal; }
 .empty { color: var(--muted); font-size: 14px; padding: 16px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); margin: 0; }
 
 .rows { display: grid; gap: 12px; }
@@ -821,4 +821,15 @@ td button { padding: 7px 12px; }
   .act[data-pending] .dots i { opacity: 0.7; }
   button:active:not(:disabled), .btn:active { transform: none; }
   .arrow { transition: none; }
+}
+
+.evidence { font: 13px/1.55 var(--mono); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.evidence summary { cursor: pointer; color: var(--cobalt); padding: 8px 0; }
+.evidence p { margin: 5px 0; color: var(--muted); }
+td .evidence { max-width: 230px; font-size: 12px; }
+section > .evidence { padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .pane td:has(.evidence[open]) { grid-column: 1 / -1; }
+  .pane td .evidence[open] { max-width: none; padding: 6px 0 12px; }
 }

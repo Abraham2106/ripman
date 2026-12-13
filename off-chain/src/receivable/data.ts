@@ -59,13 +59,19 @@ export function vendorDatum(vendor: Multisig, payouts: Payout[]): PlutusData {
 /** Read a vendor datum back from its JSON form (as `deserializeDatum` returns it). */
 export function parseVendorDatum(d: unknown): { vendor: PlutusData; payouts: Payout[] } {
   const datum = d as { fields: [PlutusData, { list: PlutusData[] }] };
+  if (!datum.fields[1].list.length) throw new Error("Empty vendor schedule");
+  const seen = new Set<number>();
   const payouts = datum.fields[1].list.map((raw) => {
-    const p = raw as unknown as { fields: [{ int: number | bigint }, { map: { v: { map: { v: { int: number | bigint } }[] } }[] }, { constructor: number }] };
-    return {
-      maturation: Number(p.fields[0].int),
-      lovelace: BigInt(p.fields[1].map[0].v.map[0].v.int),
-      status: p.fields[2].constructor === 1 ? "paused" : "active",
-    } satisfies Payout;
+    const p = raw as unknown as { fields: [{ int: number | bigint }, { map: { v: { map: { v: { int: number | bigint } }[] } }[] }, { constructor: number | bigint }] };
+    const maturation = Number(p.fields[0].int);
+    const value = p.fields[1].map;
+    const lovelace = BigInt(value[0].v.map[0].v.int);
+    const status = Number(p.fields[2].constructor);
+    if (!Number.isSafeInteger(maturation) || maturation < 0 || seen.has(maturation) ||
+        lovelace <= 0n || value.length !== 1 || value[0].v.map.length !== 1 ||
+        (status !== 0 && status !== 1)) throw new Error("Invalid vendor schedule");
+    seen.add(maturation);
+    return { maturation, lovelace, status: status === 1 ? "paused" : "active" } satisfies Payout;
   });
   return { vendor: datum.fields[0], payouts };
 }

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import type { app } from "ripman-off-chain";
 
-import { ada } from "./format";
+import { ada, netPayout } from "./format";
 import { INTERSECT, nextPayout } from "./intersect";
 import type { ClaimInfo, Snapshot } from "./types";
 
@@ -19,8 +19,8 @@ export function yieldOf(price: bigint, payout: bigint, maturation: number | unde
   if (!maturation || price <= 0n) return undefined;
   const days = (maturation - Date.now()) / DAY;
   if (days < 1) return undefined;
-  const collect = Number(payout) * (1 - feeBps / 10_000);
-  return ((collect - Number(price)) / Number(price)) * (365 / days) * 100;
+  const collect = netPayout(payout, feeBps);
+  return (Number(collect - price) / Number(price)) * (365 / days) * 100;
 }
 
 export const discountOf = (price: bigint, payout: bigint) =>
@@ -37,6 +37,7 @@ const policy = (unit: string) => (unit.length >= 56 ? `${unit.slice(0, 6)}…${u
 type Sheet = {
   real: boolean;
   unit: string;
+  net?: bigint;
   payout: bigint;
   price: bigint;
   maturation: number;
@@ -44,22 +45,23 @@ type Sheet = {
 };
 
 /** The best-yielding claim for sale right now, or an illustration when there is none. */
-function pick(snap: Snapshot | undefined, claims: Map<string, ClaimInfo>, feeBps: number): Sheet {
+function pick(snap: Snapshot | undefined, claims: Map<string, ClaimInfo>): Sheet {
   let best: { s: Sheet; y: number } | undefined;
   for (const l of snap?.listings ?? []) {
     const c = claims.get(l.unit);
     if (!c?.maturation || c.settled) continue;
-    const y = yieldOf(l.price, c.lovelace, c.maturation, feeBps);
+    if (l.inspection?.net === undefined) continue;
+    const y = yieldOf(l.price, l.inspection.net, c.maturation);
     if (y === undefined || (best && best.y >= y)) continue;
     const a = snap!.advances.find((x) => x.milestones.some((m) => m.claimUnit === l.unit));
     const i = a?.milestones.findIndex((m) => m.claimUnit === l.unit) ?? -1;
-    best = { y, s: { real: true, unit: l.unit, payout: c.lovelace, price: l.price, maturation: c.maturation, of: a && i >= 0 ? [i + 1, a.milestones.length] : undefined } };
+    best = { y, s: { real: true, net: l.inspection.net, unit: l.unit, payout: c.lovelace, price: l.price, maturation: c.maturation, of: a && i >= 0 ? [i + 1, a.milestones.length] : undefined } };
   }
   return best?.s ?? { real: false, unit: "", payout: 18_000_000_000n, price: 17_280_000_000n, maturation: Date.now() + 128 * DAY, of: [2, 3] };
 }
 
 export function TermSheet({ snap, claims, feeBps }: { snap?: Snapshot; claims: Map<string, ClaimInfo>; feeBps: number }) {
-  const s = pick(snap, claims, feeBps);
+  const s = pick(snap, claims);
   const real = !s.real && INTERSECT ? nextPayout(INTERSECT) : undefined;
   if (real) return <MainnetSheet p={real} readAt={INTERSECT!.readAt} />;
   const days = Math.max(0, Math.round((s.maturation - Date.now()) / DAY));
@@ -71,13 +73,13 @@ export function TermSheet({ snap, claims, feeBps }: { snap?: Snapshot; claims: M
         <span className="tag">{s.real ? "For sale" : "Illustration"}</span>
         <span>Claim{s.of ? ` · milestone ${s.of[0]} of ${s.of[1]}` : ""}</span>
       </header>
-      <p className="lbl">Pays at maturity</p>
+      <p className="lbl">Face value</p>
       <p className="big">{figure(s.payout)}<small>ada</small></p>
       <dl>
         <div><dt>Price today</dt><dd>{figure(s.price)}<small>ada</small></dd></div>
         <div><dt>Discount</dt><dd>{pct(discountOf(s.price, s.payout))}</dd></div>
         <div><dt>Matures</dt><dd>{date(s.maturation)}</dd></div>
-        <div><dt>Yield, a year</dt><dd className="hot">{pct(yieldOf(s.price, s.payout, s.maturation, feeBps))}</dd></div>
+        <div><dt>Yield, a year</dt><dd className="hot">{pct(yieldOf(s.price, s.net ?? netPayout(s.payout, feeBps), s.maturation))}</dd></div>
       </dl>
       <div className="ruler" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <i key={i} className={i < at ? "run" : i === at ? "due" : ""} />)}

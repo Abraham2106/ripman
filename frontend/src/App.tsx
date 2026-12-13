@@ -43,7 +43,9 @@ export function App() {
   const [tab, setTab] = useState<Tab>("investor");
   const [busy, setBusy] = useState<string>();
   const [log, setLog] = useState<{ at: string; line: string }[]>([]);
+  const [confirmed, setConfirmed] = useState<string>();
   const [error, setError] = useState<string>();
+  const [unavailable, setUnavailable] = useState(false);
   const [connecting, setConnecting] = useState(false);
   // The hero print runs once its image has arrived, never over an empty plate.
   const [inked, setInked] = useState(false);
@@ -64,32 +66,51 @@ export function App() {
     setError(undefined);
     try {
       setSession(await (await import("./chain")).openSession(key));
-    } catch (e) {
-      setError((e as Error).message);
+    } catch {
+      setError("Connection failed. Check the network, deployment and provider key.");
     }
   }
 
+  const sequence = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++sequence.current;
     if (!session) return;
     if (SAMPLE) return setSnap(sampleSnapshot());
-    const r = session.ripman;
-    const t = r.deployment.scripts?.treasury;
-    const [advances, listings, settlements, mine, treasuryUtxos, meter, events] = await Promise.all([
-      r.advances(),
-      r.listings(),
-      r.settlements(),
-      conn ? r.claimsIn(conn.wallet) : Promise.resolve([]),
-      t ? r.net.provider.fetchAddressUTxOs(t.treasuryAddress) : Promise.resolve([]),
-      session.live.meter().catch(() => undefined),
-      session.live.activity(10).catch(() => [] as app.ChainEvent[]),
-    ]);
-    const treasury = treasuryUtxos.reduce(
-      (s, u) => s + BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0"),
-      0n,
-    );
-    firstSeen.current ??= new Set(events.map((e) => e.hash));
-    setSnap({ advances, listings, settlements, mine, treasury, meter, events, at: Date.now() });
+    try {
+      const r = session.ripman;
+      const t = r.deployment.scripts?.treasury;
+      const [{ advances, listings, settlements, blocked }, mine, treasuryUtxos, meter, events] = await Promise.all([
+        r.claims.market(),
+        conn ? r.claimsIn(conn.wallet) : Promise.resolve([]),
+        t ? r.net.provider.fetchAddressUTxOs(t.treasuryAddress) : Promise.resolve([]),
+        session.live.meter().catch(() => undefined),
+        session.live.activity(10).catch(() => [] as app.ChainEvent[]),
+      ]);
+      const treasury = treasuryUtxos.reduce(
+        (s, u) => s + BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0"),
+        0n,
+      );
+      if (request !== sequence.current) return;
+      setUnavailable(false);
+      firstSeen.current ??= new Set(events.map((e) => e.hash));
+      setSnap({ advances, listings, blocked, settlements, mine, treasury, meter, events, at: Date.now() });
+    } catch (error) {
+      if (request === sequence.current) {
+        setUnavailable(true);
+        setSnap(undefined);
+        throw error;
+      }
+    }
   }, [session, conn]);
+
+  async function refreshOffers() {
+    setError(undefined);
+    try {
+      await refresh();
+    } catch {
+      setUnavailable(true);
+    }
+  }
 
   // Follow the chain: read the tip every few seconds and re-read the app's
   // state whenever a new block lands. Paused while the tab is hidden.
@@ -110,7 +131,12 @@ export function App() {
           if (last !== -1 && t.height !== last) await latest.current();
           last = t.height;
         } catch {
-          // A missed beat is retried on the next one.
+          if (alive) {
+            setUnavailable(true);
+            sequence.current++;
+            setSnap(undefined);
+            last = -2;
+          }
         }
       }
       if (alive) timer = setTimeout(beat, every);
@@ -123,7 +149,7 @@ export function App() {
   }, [session]);
 
   useEffect(() => {
-    refresh().catch((e) => setError((e as Error).message));
+    void refresh().catch(() => setUnavailable(true));
   }, [refresh]);
 
   const claims = useMemo(() => {
@@ -140,10 +166,23 @@ export function App() {
     setError(undefined);
     try {
       const hash = await f();
+      if (hash) setConfirmed(hash);
       say(`${label}: done${hash ? ` (tx ${hash.slice(0, 16)}…)` : ""}`);
-      await refresh();
+      await latest.current().catch(() => {
+        setSnap(undefined);
+        setError("Action completed. Refresh to see the latest chain data.");
+      });
     } catch (e) {
-      setError(`${label}: ${(e as Error).message}`);
+      const hash = (e as {txHash?: unknown} | null)?.txHash;
+      const message = e instanceof Error && e.name === "SubmissionError"
+        ? e.message + (typeof hash === "string" && /^[0-9a-f]{64}$/i.test(hash) ? " " + hash : "")
+        : SAMPLE ? "Sample data only. Connect to a network to act."
+        : e instanceof Error && (e.name === "ClaimError" || e.message === "Every milestone needs a date." ||
+            e.message === "Enter a positive ada amount with at most six decimal places.") ? e.message
+        : label === "Connect wallet" ? "Check wallet permissions and the selected network."
+        : "Could not confirm the action. Check wallet activity before retrying.";
+      setError(label + ": " + message);
+      await latest.current().catch(() => setSnap(undefined));
     } finally {
       setBusy(undefined);
     }
@@ -159,10 +198,10 @@ export function App() {
   const asked = snap?.listings.reduce((s, l) => s + l.price, 0n);
   const best = snap?.listings.reduce<number | undefined>((m, l) => {
     const c = claims.get(l.unit);
-    const y = c && !c.settled ? yieldOf(l.price, c.lovelace, c.maturation, feeBps) : undefined;
+    const y = c && !c.settled && l.inspection?.net !== undefined ? yieldOf(l.price, l.inspection.net, c.maturation) : undefined;
     return y !== undefined && (m === undefined || y > m) ? y : m;
   }, undefined);
-  const stamp = snap ? `Read from the chain at ${new Date(snap.at).toLocaleTimeString()}, again on every new block` : session ? "Reading the chain…" : "Not connected";
+  const stamp = snap ? `Read from the chain at ${new Date(snap.at).toLocaleTimeString()}, again on every new block` : unavailable ? "Chain unavailable" : session ? "Reading the chain…" : "Not connected";
 
   return (
     <>
@@ -195,10 +234,11 @@ export function App() {
             <p className="kicker">Cardano treasury · milestone receivables</p>
             <h1>Get paid for the milestone <em>before</em> it lands.</h1>
             <p className="lede">
-              A treasury vendor contract pays out on a schedule. Ripman turns each of those payouts into a claim token you can sell today at a discount. Whoever holds the claim when the payout matures collects the ada, and nobody has to trust anybody.
+              A treasury vendor contract pays out on a schedule. Ripman turns each of those payouts into a claim token you can sell today at a discount. The holder can collect after settlement, subject to the treasury’s oversight rules.
             </p>
             <div className="ctas">
               <a className="btn primary" href="#console">Open the console <span className="arrow down">↓</span></a>
+              {NETWORK === "preprod" && <a className="btn" href="/preprod.html">Preprod evidence ↗</a>}
               <a className="btn" href={SPEC} target="_blank" rel="noreferrer">Read the spec <span className="arrow out">↗</span></a>
             </div>
           </div>
@@ -273,13 +313,13 @@ export function App() {
               <img className="pixel" src="/art/investor-scale.png" width={480} height={480} loading="lazy" decoding="async" alt="" />
               <span className="n">02 · Investor</span>
               <h3>Buy the claim</h3>
-              <p>Pay less than the payout today. The discount is your return when the milestone matures, and the claim can change hands again before then.</p>
+              <p>Compare the price with the expected payout after fees. Payments can be paused or reclaimed by treasury oversight.</p>
             </article>
             <article className="step">
               <img className="pixel" src="/art/keeper-key.png" width={480} height={480} loading="lazy" decoding="async" alt="" />
               <span className="n">03 · Keeper</span>
               <h3>Settle and deliver</h3>
-              <p>Once a payout matures, anyone can move it into the claim vault and deliver it to whoever holds the claim. No signatures from either side.</p>
+              <p>Once an active payout matures, a keeper can settle it and deliver it to the holder. Only the keeper signs those transactions.</p>
             </article>
           </div>
         </section>
@@ -287,7 +327,7 @@ export function App() {
         <section className="console" id="console">
           <div className="console-head">
             <h2 className="title">Console</h2>
-            <p className="sub">Sell a payout, buy a claim, or settle what has matured. Each action is one Cardano transaction, built here and signed in your wallet.</p>
+            <p className="sub">Sell a payout, buy a claim, or settle what has matured. Your wallet signs each transaction. Opening an advance takes three signatures.</p>
           </div>
 
           <div className="desk">
@@ -296,7 +336,7 @@ export function App() {
               <div className="desk-meta">
                 <span className="net">{NETWORK}</span>
                 <span className="when">{snap ? new Date(snap.at).toLocaleTimeString() : "—"}</span>
-                {session && <Act className="quiet" disabled={!!busy} onAct={() => run("Refresh", refresh)} title="Refresh from chain">Refresh <span className="arrow spin">↻</span></Act>}
+                {session && <Act className="quiet" disabled={!!busy} onAct={refreshOffers} title="Refresh from chain">Refresh <span className="arrow spin">↻</span></Act>}
               </div>
             </div>
             <div className="desk-body">
@@ -306,7 +346,8 @@ export function App() {
               {!session && NETWORK !== "devnet" && (
                 <div className="connect">
                   <h3>Connect to {NETWORK}</h3>
-                  <p className="sub">Ripman reads the chain through Demeter. Paste an API key for {NETWORK}; it stays in this page's memory and is never stored.</p>
+
+                  <p className="sub">Select Preprod in Lace or Eternl. Enter your Demeter key for {NETWORK}. It stays in memory for this session.</p>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -325,11 +366,19 @@ export function App() {
                   {error && <p className="notice error">{error}</p>}
                 </div>
               )}
-              {!session && NETWORK === "devnet" && <p className="empty">Connecting to the local devnet…</p>}
+              {!session && NETWORK === "devnet" && (error
+                ? <div role="alert">{error} <Act onAct={() => connect(ENV_KEY)}>Retry connection</Act></div>
+                : <p className="empty">Connecting to the local devnet…</p>)}
+              {session && !snap && <p className="empty" role="status">
+                {unavailable ? "Chain data unavailable. Check the provider and select Refresh to retry." : "Reading the chain…"}
+              </p>}
 
-              {session && tab === "vendor" && <Vendor {...pane} say={say} />}
-              {session && tab === "investor" && <Investor {...pane} />}
-              {session && tab === "keeper" && <Keeper {...pane} />}
+                  {session && confirmed && <p className="notice">Last confirmed transaction · {NETWORK === "preprod" || NETWORK === "preview"
+                    ? <a href={`https://${NETWORK}.cardanoscan.io/transaction/${confirmed}`} target="_blank" rel="noreferrer">{short(confirmed)}</a>
+                    : short(confirmed)}</p>}
+              {session && snap && tab === "vendor" && <Vendor {...pane} say={say} />}
+              {session && snap && tab === "investor" && <Investor {...pane} refreshOffers={refreshOffers} />}
+              {session && snap && tab === "keeper" && <Keeper {...pane} />}
             </div>
 
             <aside className="side">

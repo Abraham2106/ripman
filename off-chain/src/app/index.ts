@@ -24,6 +24,12 @@ import {
 } from "@meshsdk/core";
 import { SETTINGS_TOKEN_NAME } from "@contracts-library/meshjs";
 
+import { submitOnce, SubmissionError } from "./submission.js";
+export { SubmissionError } from "./submission.js";
+import { Claims, ClaimError, type Inspection } from "./claims.js";
+export { quoteClaim, marketTotals, type MarketAmounts } from "./quote.js";
+export type { Ref } from "./decision.js";
+export { Claims, ClaimError, type Inspection, type ClaimState, type BlockReason } from "./claims.js";
 import type { Deployment } from "../deploy/deploy.js";
 import { demoTreasuryParams } from "../deploy/treasury.js";
 import * as offerLib from "../offer/index.js";
@@ -60,6 +66,8 @@ export type Provider = IFetcher & ISubmitter & { get(path: string): Promise<unkn
 
 /** The network the app talks to. */
 export type Net = {
+  /** Distinguishes public test networks and local networks sharing network ID 0. */
+  name?: string;
   networkId: 0 | 1;
   provider: Provider;
   /** Runs scripts while building; leave out to use the provider's own. */
@@ -72,7 +80,7 @@ export type Net = {
   parts(): TxBuilder;
 };
 
-type Ref = { txHash: string; outputIndex: number };
+import type { Ref } from "./decision.js";
 
 /** A receivable's own parameters, as recorded in metadata. */
 export type ReceivableRecord = { owner: string; seed: Ref };
@@ -95,16 +103,20 @@ export type Advance = {
 };
 
 /** A claim for sale at the claim offer. */
-export type Listing = { utxo: UTxO; unit: string; seller: string; price: bigint };
+export type Listing = { inspection?: Inspection; utxo: UTxO; unit: string; seller: string; price: bigint };
 
 /** A matured payout waiting in the claim vault for its claim. */
 export type Settlement = { utxo: UTxO; policy: string; claim: string; unit: string; lovelace: bigint };
 
 const lovelaceOf = (u: UTxO) => BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const inlineDatum = (u: UTxO): unknown => (u.output.plutusData ? deserializeDatum(u.output.plutusData) : undefined);
+const inlineDatum = (u: UTxO): unknown => {
+  try { return u.output.plutusData ? deserializeDatum(u.output.plutusData) : undefined; }
+  catch { return undefined; }
+};
 
 export class Ripman {
+  readonly claims = new Claims(this);
   readonly treasury: TreasuryScripts;
   readonly vault: Vault;
   readonly offer: offerLib.Offer;
@@ -115,6 +127,9 @@ export class Ripman {
     readonly deployment: Deployment,
   ) {
     const d = deployment;
+    if ((net.name && d.network !== net.name) || (d.network === "mainnet") !== (net.networkId === 1)) {
+      throw new Error("Deployment network mismatch");
+    }
     if (!d.scripts?.treasury || !d.seeds.treasury || !d.treasury || !d.seeds.meter || !d.fee) {
       throw new Error(`the ${d.network} deployment is not complete: run \`just deploy ${d.network}\``);
     }
@@ -129,6 +144,21 @@ export class Ripman {
       limit: { cap: BigInt(d.config.cap), window: d.config.window },
     });
     this.offer = offerLib.offerScript();
+    const s = d.scripts, n = net.networkId;
+    if (d.fee.address !== d.deployer || d.fee.bps !== d.config.feeBps ||
+        !Number.isSafeInteger(d.fee.bps) || d.fee.bps < 0 || d.fee.bps >= 10000 ||
+        s.treasury!.treasuryHash !== this.treasury.treasury.hash ||
+        s.treasury!.treasuryAddress !== this.treasury.treasuryAddress(n) ||
+        s.treasury!.vendorAddress !== this.treasury.vendorAddress(n) ||
+        s.treasury!.registryPolicy !== this.treasury.registry.hash ||
+        s.treasury!.registryAddress !== this.treasury.registryAddress(n) ||
+        s.claimVault.scriptHash !== this.vault.vault.hash || s.claimVault.address !== this.vault.address(n) ||
+        s.vaultMeter.unit !== this.vault.meterUnit || s.vaultMeter.policyId !== this.vault.meter.hash ||
+        s.vaultDelivery.scriptHash !== this.vault.delivery.hash ||
+        s.vaultDelivery.rewardAddress !== this.vault.deliveryRewardAddress(n) ||
+        s.claimOffer.scriptHash !== this.offer.hash || s.claimOffer.address !== this.offer.address(n)) {
+      throw new Error("Deployment scripts or fee do not match the demo configuration");
+    }
   }
 
   /** The receivable of one vendor, settling into the vault, charging the deployment's fee. */
@@ -155,7 +185,9 @@ export class Ripman {
     for (const row of (rows as { label: string; json_metadata: Record<string, unknown> }[]) ?? []) {
       if (String(row.label) !== String(RIPMAN_LABEL)) continue;
       const m = row.json_metadata as { owner?: string; seed?: string; ix?: number };
-      if (typeof m.owner === "string" && typeof m.seed === "string" && typeof m.ix === "number") {
+      if (m && typeof m.owner === "string" && /^[a-f0-9]{56}$/.test(m.owner) &&
+          typeof m.seed === "string" && /^[a-f0-9]{64}$/.test(m.seed) &&
+          typeof m.ix === "number" && Number.isSafeInteger(m.ix) && m.ix >= 0 && m.ix <= 65535) {
         return { owner: m.owner, seed: { txHash: m.seed, outputIndex: m.ix } };
       }
     }
@@ -230,7 +262,7 @@ export class Ripman {
     const out: Settlement[] = [];
     for (const utxo of await this.net.provider.fetchAddressUTxOs(this.vault.address(this.net.networkId))) {
       const d = inlineDatum(utxo) as { fields?: { bytes: string }[] } | undefined;
-      if (!d?.fields || d.fields.length !== 2 || !d.fields[0].bytes) continue;
+      if (!d?.fields || d.fields.length !== 2 || !d.fields[0]?.bytes || !d.fields[1]?.bytes) continue;
       const [policy, claim] = [d.fields[0].bytes, d.fields[1].bytes];
       out.push({ utxo, policy, claim, unit: policy + claim, lovelace: lovelaceOf(utxo) });
     }
@@ -318,6 +350,12 @@ export class Ripman {
 
   /** Put one claim up for sale at `price` lovelace. */
   async list(wallet: Wallet, unit: string, price: bigint): Promise<string> {
+    if (price <= 0n) throw new RangeError("A listing needs a positive price");
+    const inspection = await this.claims.inspect(unit);
+    if (inspection.reason !== "notListed") throw new ClaimError(inspection.reason ?? "changed");
+    if (!(await wallet.getUtxos()).some(u => u.output.amount.some(a => a.unit === unit && a.quantity === "1"))) {
+      throw new ClaimError("changed");
+    }
     const tb = this.builder();
     offerLib.list(tb, { offer: this.offer, unit, seller: await wallet.getChangeAddress(), price, networkId: this.net.networkId });
     return this.complete(wallet, tb);
@@ -325,9 +363,12 @@ export class Ripman {
 
   /** Buy a listed claim: the seller gets the price, the claim goes to the wallet. */
   async buy(wallet: Wallet, l: Listing): Promise<string> {
+    const live = await this.claims.requireOffer(l);
     const tb = this.builder();
-    offerLib.buy(tb, { offer: this.offer, offerUtxo: l.utxo, seller: l.seller, price: l.price });
-    return this.complete(wallet, tb);
+    const backing = live.inspection.backing!;
+    tb.readOnlyTxInReference(backing.txHash, backing.outputIndex);
+    offerLib.buy(tb, { offer: this.offer, offerUtxo: live.utxo, seller: live.seller, price: live.price });
+    return this.complete(wallet, tb, undefined, () => this.claims.requireOffer(l));
   }
 
   /** Take a listing back (the seller's wallet only). */
@@ -445,13 +486,14 @@ export class Ripman {
   }
 
   /** Add collateral and change, build (running the scripts), sign, submit and wait. */
-  private async complete(wallet: Wallet, tb: MeshTxBuilder, keep: (u: UTxO) => boolean = () => true): Promise<string> {
+  private async complete(wallet: Wallet, tb: MeshTxBuilder, keep: (u: UTxO) => boolean = () => true, beforeSign?: () => Promise<unknown>): Promise<string> {
     const address = await wallet.getChangeAddress();
     const c = await this.collateral(wallet);
     tb.txInCollateral(c.input.txHash, c.input.outputIndex, c.output.amount, c.output.address)
       .changeAddress(address)
       .selectUtxosFrom((await wallet.getUtxos()).filter(keep));
     const unsigned = await tb.complete();
+    await beforeSign?.();
     return this.signSubmitWait(wallet, unsigned);
   }
 
@@ -463,10 +505,7 @@ export class Ripman {
   }
 
   private async signSubmitWait(wallet: Wallet, unsigned: string): Promise<string> {
-    const signed = await wallet.signTx(unsigned, true);
-    const hash = await this.net.provider.submitTx(signed);
-    await this.waitFor(hash, wallet);
-    return hash;
+    return submitOnce(wallet, this.net.provider, unsigned, hash => this.waitFor(hash, wallet));
   }
 
   /**
@@ -474,21 +513,33 @@ export class Ripman {
    * the next transaction does not pick an input this one spent.
    */
   async waitFor(hash: string, wallet?: Wallet, timeoutMs = 300_000): Promise<void> {
+    let indexed = false;
     for (const start = Date.now(); Date.now() - start < timeoutMs; await sleep(2_000)) {
       try {
         if ((await this.net.provider.fetchUTxOs(hash)).length === 0) continue;
+        indexed = true;
         if (!wallet || (await wallet.getUtxos()).some((u) => u.input.txHash === hash)) return;
       } catch {
         // Not indexed yet.
       }
     }
-    throw new Error(`transaction ${hash} did not show up on chain in time`);
+    throw new SubmissionError(indexed ? "walletPending" : "confirmationPending", hash);
   }
 
   private async outputAt(hash: string, address: string): Promise<UTxO> {
-    const u = (await this.net.provider.fetchUTxOs(hash)).find((x) => x.output.address === address);
-    if (!u) throw new Error(`no output at ${address} in ${hash}`);
-    return u;
+    // Some providers expose the confirmed transaction before its output index.
+    // Retry the read only. Rebuilding Fund here would spend the treasury twice.
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        const outputs = await this.net.provider.fetchUTxOs(hash);
+        const match = outputs.find(x => x.output.address === address);
+        if (match) return match;
+      } catch {
+        // The same hash is retried below, without signing or submitting.
+      }
+      if (attempt < 5) await sleep(2000);
+    }
+    throw new SubmissionError("confirmationPending", hash);
   }
 }
 

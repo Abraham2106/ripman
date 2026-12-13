@@ -16,7 +16,7 @@ export type IntersectSnapshot = {
   }[];
 };
 
-const files = import.meta.glob<IntersectSnapshot>("../../deployments/intersect-mainnet.json", { eager: true, import: "default" });
+const files = import.meta.env.DEV ? import.meta.glob<IntersectSnapshot>("../../deployments/intersect-mainnet.json", { eager: true, import: "default" }) : {};
 
 export const INTERSECT: IntersectSnapshot | undefined = Object.values(files)[0];
 
