@@ -511,7 +511,7 @@ function TxLink({ hash }: { hash: string }) {
 }
 
 type Ticket = { kind: "busy" | "error" | "done"; text: string };
-const KIND = { busy: "Working", error: "Refused", done: "Done" };
+const KIND = { busy: "Working", error: "Check status", done: "Done" };
 
 /**
  * One ticket, bottom right, for whatever the console is doing: working, a
