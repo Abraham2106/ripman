@@ -24,7 +24,7 @@ export function renderTable(d: Deployment): string {
     ["", "address", s.claimOffer.address],
     ...(s.treasury
       ? [
-          ["Demo treasury registry (FAKE treasury, see below)", "policy ID", s.treasury.registryPolicy],
+          ["Demo treasury registry", "policy ID", s.treasury.registryPolicy],
           ["Demo treasury", "script hash", s.treasury.treasuryHash],
           ["", "address", s.treasury.treasuryAddress],
           ["Demo vendor contracts", "script hash", s.treasury.vendorHash],
@@ -33,18 +33,18 @@ export function renderTable(d: Deployment): string {
       : []),
   ];
   const notes = [
-    `Network: ${d.network}. Cap: ${Number(BigInt(d.config.cap)) / 1e6} ada per ${d.config.window / 60_000} min (example values).`,
+    `The ${d.network} vault limits metered delivery to ${Number(BigInt(d.config.cap)) / 1e6} tADA per ${d.config.window / 60_000} minutes.`,
   ];
   if (s.treasury) {
     notes.push(
-      "FAKE: the demo treasury is our own instance of Intersect's treasury validators, holding test ada, with Fund open to anyone. On mainnet the treasury is Intersect's.",
+      "Ripman operates a test treasury using the Intersect validators. Anyone can fund a vendor contract from this treasury.",
     );
   }
-  if (d.fee) notes.push(`Platform fee at settlement: ${d.fee.bps / 100}% (a placeholder).`);
+  if (d.fee) notes.push(`The configured settlement fee is ${d.fee.bps / 100}%.`);
   return [
     ...notes,
     "",
-    "| Script | | Value |",
+    "| Script | Identifier | Value |",
     "|---|---|---|",
     ...rows.map(([a, b, c]) => `| ${a} | ${b} | \`${c}\` |`),
   ].join("\n");

@@ -51,7 +51,12 @@ export async function verifyPreprod(browser, url="https://ripman.vercel.app/") {
       await page.getByRole("button",{name,exact:true}).click();
       await page.locator('.who[title="'+deployer+'"]').waitFor();
       await page.getByText(/Read from the chain at/).first().waitFor();
-      console.log(name,"simulated CIP-30 connection, Preprod snapshot OK");
+      for (const title of ["Sell payouts", "Buy claims", "Settle"]) {
+        const tab = page.getByRole("tab", { name: title, exact: true });
+        await tab.click();
+        assert.equal(await tab.getAttribute("aria-selected"), "true");
+      }
+      console.log(name,"simulated CIP-30 connection, Preprod snapshot and three console tabs OK");
       await page.goto("about:blank");
     }
     assert.deepEqual(errors,[]);

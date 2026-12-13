@@ -26,6 +26,7 @@ try{
       stage=label;
       assert.match(h,/^[0-9a-f]{64}$/);
       const tx=await get("txs/"+h);
+      assert.equal(tx.hash,h);
       assert.equal(tx.valid_contract,true);
       console.log(label,tx.block_height,tx.fees,"https://preprod.cardanoscan.io/transaction/"+h);
     }
@@ -50,7 +51,7 @@ try{
     const total=rows=>rows.filter(o=>real(o)&&o.address===investor).reduce((v,o)=>v+amount(o),0n);
     const delta=total(exit.outputs)-total(exit.inputs);
     console.log("Investor delta",String(delta),"lovelace");
-    assert(delta>0n);
+    assert.equal(delta,98427343n);
     assert.equal(String((await get("assets/"+unit)).quantity),"0");
     console.log("Confirmed claim burn");
     process.exit(0);

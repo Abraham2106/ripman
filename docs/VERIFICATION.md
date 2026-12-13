@@ -2,26 +2,32 @@
 
 [Judge route](../JUDGE.md) · [Preprod evidence](EVIDENCE.md) · [Security matrix](../SECURITY.md)
 
-## Review by revision
+## Preprod release checks · 13 December 2026
 
-- [CI on b985ac5](https://github.com/Abraham2106/ripman/actions/runs/49078328914) passed required Yaci integration, Preprod manifest, isolated SDK and public bundle checks. Its local unit run passed 61 tests. These scopes overlap.
-- On 13 December, read-only Preprod checks returned the eight recorded blocks, an investor delta of 98,427,343 lovelace and a confirmed burn. Six deployment transactions were also resolved. Lace opened a separate advance. See [the two records](EVIDENCE.md).
-- For the judge package, [example checks](../off-chain/examples/devx/check.mjs) cover eight inputs across three programs. The [public build check](../frontend/smoke/public-build.mjs) compares 18 distinct links and both claim units. Chromium at 390 and 1440 px opened the recorded steps without a provider or wallet. This checks navigation, not signatures.
-- Match the final revision against [Actions](https://github.com/Abraham2106/ripman/actions). No independent security audit has been completed.
-
-## Earlier local checks
-
-| Check | Result | Scope |
+| Environment | What ran | Result |
 |---|---|---|
-| `just verify` in an isolated WSL checkout with working changes | 73 Aiken checks and 70 TypeScript tests passed | Includes 30 tests requiring ephemeral Yaci, including the buyer's second review before signing |
-| Later unit run after the submission and trade changes | 52 tests passed across 7 files | Includes previously executed unit tests. Do not add 52 to 70 |
-| `sh scripts/check-package.sh --isolated` in off-chain | Passed | npm installed the tarball outside the repo. Both public entry points loaded, example usage checked, quote arithmetic and network mismatch checked |
-| Vite build and `frontend/smoke/amounts.mjs` | Passed | Exact decimal input, per-payment rounding and values beyond safe JS integer precision |
-| `frontend/smoke/market.mjs` in Chrome with sample data | Passed | Buyer and seller views, 390 and 1400 px, expired review, blocked listing, outage and recovery |
+| Preprod reads | [Live verifier](../off-chain/scripts/live-preprod.mjs) checked six deployment transactions and the eight-step flow. | At tip 5524998 the treasury held 90 tADA. Collection changed the investor balance by 98,427,343 lovelace and supply reached zero. |
+| Google Chrome | The public route at 390, 1280 and 1440 px opened the burn receipt and matched all 18 link targets against the recorded hashes. [Console checks](../frontend/smoke/preprod.mjs) read Preprod through a local test bridge. | Each simulated Lace and Eternl connection opened Sell payouts, Buy claims and Settle. No extension signed in this test. The [real Lace run](EVIDENCE.md) covered a separate opening. |
+| SDK | Vitest unit suite with integration files excluded | 64 tests passed across eight files, including an empty receipt, a late submission acknowledgement and a failing progress observer. |
+| Yaci | Three consecutive local demos on the deployed protocol revision [89b4624](https://github.com/Abraham2106/ripman/actions/runs/49082451938) | Three distinct claims completed the seven-step flow, including exit and keeper delivery. |
+| Static build | [Public artifact checks](../frontend/smoke/public-build.mjs) | Two claim units, 18 distinct explorer references and the Preprod deployment. CI builds with a synthetic key and checks that it stays out of the output. |
 
-The full suite ran before the last submission error handling and UI changes.
-The later unit and browser runs cover those changes separately. See
-[the developer guide](DEVX.md) for reproduction.
+[GitHub Actions](https://github.com/Abraham2106/ripman/actions) reports integration and package checks by revision. Unit tests overlap with the full suite. Do not sum the counts.
+
+### Reproduce the Chrome checks
+
+Use Google Chrome and Playwright on a workstation with the project dependencies installed. Set `DEMETER_API_KEY_PREPROD` for the local process. The browser receives a test identifier. Only read requests are forwarded to Preprod.
+
+```js
+import { chromium } from "playwright";
+import { verifyPreprod } from "./frontend/smoke/preprod.mjs";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  await verifyPreprod(browser);
+} finally {
+  await browser.close();
+}
+```
 
 ## What the tests establish
 
@@ -62,12 +68,6 @@ claim: 83bd4c9b22debc1526e1f47e5a0fb03f1bda789b017c6a97e3d6d002000001a26d527838 
    deliver: 7b63c21c742d5fd63121a1ac16a5409f248fd732f40f9715c332357a58cce0cd
 ```
 
-## Remaining evidence for release
+## Scope of evidence
 
-| Question | Required evidence |
-|---|---|
-| Do the public provider and two browser wallets agree? | Execute the walkthrough on Preprod. Compare recorded transaction hashes, output references, redeemer hashes, fees and wallet balances. |
-| Can the protocol handle competing candidate outputs? | Test duplicate and unrelated vendor and vault outputs. Keep purchases blocked whenever provenance is ambiguous. |
-| Can a holder reliably exit after changes to treasury oversight? | Exercise real pause, resume, sweep and Modify histories on a disposable network. The current direct Fund policy does not certify these transitions. |
-| Can an interrupted multi-step advance resume safely? | Record each submitted step and check recovery between funding and issuance without repeating a payment. |
-| Is the submission reproducible? | Run required CI against a clean checkout of the submitted commit. Review dependencies and obtain independent contract and wallet-flow review before production. |
+These checks cover Preprod and disposable local networks. They do not certify Mainnet, real Eternl signing, automatic recovery across reloads or a payout after treasury oversight changes. See [the security matrix](../SECURITY.md) for the specific guarantees and limits.
