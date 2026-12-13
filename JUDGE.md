@@ -1,6 +1,6 @@
 # Ripman in 90 seconds
 
-[Follow a real claim](https://ripman.vercel.app/preprod.html) · [Receipts in this checkout](docs/EVIDENCE.md) · [Six-slide pitch](docs/pitch.pdf)
+[Follow a real claim](https://ripman.vercel.app/preprod.html) · [Receipts in this checkout](docs/EVIDENCE.md) · [Investment memorandum (PDF)](docs/pitch.pdf) · [Pitch slides](https://github.com/Abraham2106/ripman/blob/7c5323f82fb183dc35db2c7a3895b4645cddbcb9/docs/pitch.pdf)
 
 The walkthrough uses a recorded Cardano Preprod run. No wallet, key or signatures. To see the exact version in this checkout, open [the HTML file](frontend/public/preprod.html) locally or serve it with `just frontend` and visit `/preprod.html`.
 
@@ -20,4 +20,4 @@ The walkthrough uses a recorded Cardano Preprod run. No wallet, key or signature
 
 ## Live mode
 
-[Launch Preprod](https://ripman.vercel.app/#console) with an external provider key. Signing requires a funded Preprod wallet. The recorded token is burned. The demo treasury held only 90 tADA at the 13 December check (Preprod tip 5523493), below the historical 100 tADA example. Check current capacity before a new run. The demonstration does not require repeating a payment.
+[Launch Preprod](https://ripman.vercel.app/#console) with an external provider key. Signing requires a funded Preprod wallet. The recorded token is burned. A [3,000 tADA treasury deposit](https://preprod.cardanoscan.io/transaction/7f6441e6f4ed160c0bfe4615c38b382c7519e69e8721d76b5918b61633440705) followed the recorded run. Check the [live treasury balance](https://ripman.vercel.app/#live) before opening another advance.

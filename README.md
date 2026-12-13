@@ -8,7 +8,7 @@ A vendor can sell a scheduled treasury payment before it matures. A buyer can in
 
 ## Judge Ripman in 90 seconds
 
-[Walkthrough](JUDGE.md) · [Pitch PDF](docs/pitch.pdf) · [Receipts](docs/EVIDENCE.md) · [Security checks](SECURITY.md) · [GitHub Actions](https://github.com/Abraham2106/ripman/actions)
+[Walkthrough](JUDGE.md) · [Investment memorandum (PDF)](docs/pitch.pdf) · [Pitch slides](https://github.com/Abraham2106/ripman/blob/7c5323f82fb183dc35db2c7a3895b4645cddbcb9/docs/pitch.pdf) · [Receipts](docs/EVIDENCE.md) · [Security checks](SECURITY.md) · [GitHub Actions](https://github.com/Abraham2106/ripman/actions)
 
 The [activity panel](https://ripman.vercel.app/#live) reads the Preprod treasury balance and chain tip through Koios. If a read fails, the panel labels the recorded balance with its block number. Select a payout stage to inspect the corresponding receipt.
 
@@ -22,6 +22,12 @@ The [public record](https://ripman.vercel.app/preprod.html) opens without a wall
 | Collection | The investor burned the token and received 98.427343 tADA after the exit fee. The final token supply was zero. | [Block 5522845](https://preprod.cardanoscan.io/transaction/67ee6f34cf4bba4f80b2d62e2fb16161b1fdaab27796778c0b69aa1af00a6ab0) |
 
 In a [separate Chrome run](docs/HANDOFF.md#prueba-con-una-wallet-real-lace), a new Lace wallet signed four transactions to open another advance. The first signature split a faucet output. The other three registered the guard, funded the contract and issued a claim.
+
+## Business case
+
+The [investment memorandum](docs/pitch.pdf) examines how much settlement volume Ripman would need to cover operating costs. Its market analysis starts with the [13 December 2026 Intersect snapshot](deployments/intersect-mainnet.json). The one-year screen identifies 25 scheduled payments totaling 7.87 million ADA across 12 contract outputs.
+
+At a 1% settlement fee, 0.2% variable cost and 60,000 ADA in annual fixed costs, break-even requires 7.5 million ADA in yearly settlements. The proposed 90-day pilot tests whether buyers and vendors can agree on pricing and whether treasury administrators can integrate the SDK. Pages 7–9 compare three five-year scenarios.
 
 ## Run it
 
