@@ -7,6 +7,17 @@
 - [Operación y despliegue](LAUNCH.md) · [Guía para desarrolladores](DEVX.md) · [Pruebas locales](VERIFICATION.md)
 - [Manifiesto de los contratos](../deployments/preprod.json) · [Registro de la prueba pública](../deployments/preprod-run.json)
 
+## Estado de entrega
+
+| Frente | Resultado |
+|---|---|
+| Despliegue | Vercel READY. HTTPS público y página de evidencias comprobados. |
+| Fondos y wallets | Cuatro direcciones distintas. Se usó el saldo de prueba existente del administrador. |
+| Cadena | Seis transacciones de despliegue verificadas y ocho del recorrido público. Suministro final del claim igual a cero. |
+| SDK | Procedencia Fund y neto de 99 tADA validados antes de cobrar. Se detectó una lectura inconsistente inmediatamente después de liquidar. |
+| Chromium headless | Pasaron dos simulaciones CIP-30 sobre el sitio público con consultas reales a Preprod. Falta aprobar una conexión en las extensiones reales. |
+| GitHub | [Workflow de la entrega 8f95536](https://github.com/Abraham2106/ripman/actions/runs/49060795426). Se ejecuta en una rama independiente. |
+
 ## Punto de partida para quien retoma
 
 **La operación ya se cerró. No ejecutar open, issue, trade, settle ni exit para comprobarla.** El token se quemó. Consultar el historial es suficiente. Un nuevo intento consumiría fondos de prueba y produciría otra operación.
@@ -60,9 +71,31 @@ Las claves de los tres roles nuevos están cifradas por Windows DPAPI en el perf
 
 La web pública pide al visitante su clave Demeter para operaciones en vivo. La página de comprobantes permite consultar los enlaces sin claves. La distribución de producción limita el manifiesto a Preprod, excluye secretos de Vite y se revisa antes de desplegar solo `frontend/dist`.
 
+## Repetir la prueba de Chromium headless
+
+El archivo [frontend/smoke/preprod.mjs](../frontend/smoke/preprod.mjs) inyecta dos proveedores CIP-30 simulados con los nombres Lace y Eternl. Ambos devuelven una dirección pública conocida y no implementan firma. Playwright intercepta únicamente las lecturas del host ficticio de prueba. El proceso local las consulta en Demeter con la clave Preprod y devuelve los datos al navegador. Esta prueba no cubre el diálogo de permisos de las extensiones ni la conexión directa del navegador con el proveedor sin intermediario.
+
+Con las dependencias de off-chain instaladas, ejecutar desde la raíz en un entorno con Playwright y Chromium. Configurar solo `DEMETER_API_KEY_PREPROD` en el proceso o el archivo local ignorado. No se necesita el mnemonic.
+
+```sh
+node --input-type=module <<'JS'
+import { chromium } from "playwright";
+import { verifyPreprod } from "./frontend/smoke/preprod.mjs";
+const browser = await chromium.launch({ headless: true });
+try { await verifyPreprod(browser); }
+finally { await browser.close(); }
+JS
+```
+
+## Guion para el jurado
+
+1. Abrir la evidencia pública sin wallet y seguir los enlaces de Fund, emisión y compra en Cardanoscan.
+2. Comparar la salida de liquidación de 99 tADA con el pago de 1 tADA a la dirección de comisión. Mostrar que el cobro consume esa salida y quema el token.
+3. Ejecutar la verificación del recorrido desde el SDK. Explicar el valor DevX de repetir estas verificaciones desde otro proyecto sin depender de la interfaz.
+
 ## Hacia dónde vamos
 
-1. **Validación de navegador.** Probar descubrimiento y conexión CIP-30 en Chromium headless. Distinguir las simulaciones de la aprobación real con Lace y Eternl. El usuario aún no tiene una extensión configurada. Usar un perfil de prueba, elegir Preprod y contrastar la dirección con el explorador. No importar la wallet del administrador.
-2. **CI y entrega.** Verificar el resultado real de GitHub Actions en la rama de entrega. Revisar la URL en una sesión limpia y preparar el guion del jurado con los enlaces de esta página. No confundir pruebas locales con CI remota.
+1. **Validación de navegador.** Validar el permiso de conexión real en Lace y Eternl. Las simulaciones ya pasaron. El usuario aún no tiene una extensión configurada. Usar un perfil de prueba, elegir Preprod y contrastar la dirección con el explorador. No importar la wallet del administrador.
+2. **CI y entrega.** Verificar el resultado real de GitHub Actions en la rama de entrega. Revisar el guion del jurado con los enlaces de esta página. No confundir pruebas locales con CI remota.
 3. **Robustez del SDK.** Integrar la recuperación por etapa en la API pública y cubrir las lecturas inconsistentes tras la confirmación. No reintentar firmas automáticamente. Distinguir cobro con quema y entrega al titular.
 4. **Después del hackathon.** Completar Modify, pausa y reanudación reales, historiales largos y respaldos ambiguos. Solicitar revisión independiente antes de considerar fondos reales. El Playground queda para después de construir la plataforma.
