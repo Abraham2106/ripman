@@ -92,7 +92,26 @@ is made when its contract is funded.
 ### Preprod
 
 <!-- deployments:preprod:start -->
-Not deployed to preprod yet.
+Network: preprod. Cap: 150 ada per 60 min (example values).
+FAKE: the demo treasury is our own instance of Intersect's treasury validators, holding test ada, with Fund open to anyone. On mainnet the treasury is Intersect's.
+Platform fee at settlement: 1% (a placeholder).
+
+| Script | | Value |
+|---|---|---|
+| Settings instance (ContractsLibrary) | policy ID | `b107ccd112c7489590f4b2b2dcb0734df260788c68ec802d01563f39` |
+|  | address | `addr_test1wzcs0nx3ztr539vs7jet9h9swdxlycrc335weqpdq9tr7wgth2gj5` |
+| Claim vault | script hash | `bb2c862fb6082299dba0f82397bf95e92141e25d8506df5174ed6494` |
+|  | address | `addr_test1wzajep30kcyz9xwm5ruz89aljh5jzs0ztkzsdh63wnkkf9qgamn57` |
+| Vault meter | policy ID | `07ece88a91be55072361ae96ee0a634c3f2933d524661e922c74c8aa` |
+| Vault delivery logic | script hash | `8fa7bbe8f6f0062e6d1e44cf40ea7203d875370b066176f2af962843` |
+|  | reward address | `stake_test17z860wlg7mcqvtndrezv7s82wgpasafhpvrxzahj47tzssc3vzhee` |
+| Claim offer | script hash | `6fab4460e5d2eb1ef83c3cb36965a2fb7a794a6df42bcc5e641fd7da` |
+|  | address | `addr_test1wph6k3rquhfwk8hc8s7tx6t95tah5722dh6zhnz7vs0a0ksr646jx` |
+| Demo treasury registry (FAKE treasury, see below) | policy ID | `ca08a324b21e9ddd13d1bceb0929cbdb3ed1f8a40920fca3ce21f7e1` |
+| Demo treasury | script hash | `f5343eb020b6a33f6448e501cb5fa9ec50c7bd09be36e01f7222a744` |
+|  | address | `addr_test1xr6ng04syzm2x0myfrjsrj6l48k9p3aapxlrdcqlwg32w384xsltqg9k5vlkgj89q894l20v2rrm6zd7xmsp7u3z5azqp2vvpw` |
+| Demo vendor contracts | script hash | `684ca60391fb99c6d75623838ee735e5c7e4e12ab04f109385f6c336` |
+|  | address | `addr_test1xp5yefsrj8aen3kh2c3c8rh8xhju0e8p92cy7yynshmvxdngfjnq8y0mn8rdw43rsw8wwd09cljwz24sfugf8p0kcvmq7z7syw` |
 <!-- deployments:preprod:end -->
 
 ### Preview
