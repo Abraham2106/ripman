@@ -227,7 +227,7 @@ drives no real wallet.
 
 - **Upstream:** Intersect / SundaeSwap treasury validators, vendored unchanged
   in `vendor/treasury-contracts/`; ContractsLibrary v0.2.0; the cardano-init
-  scaffold and gift-card example (`spec/giftcard.md`).
+  scaffold ([initial commit](https://github.com/Abraham2106/ripman/commit/59f763f)). The example was removed from the release.
 - **Original:** milestone receivable, claim offer, claim vault, meter and
   delivery logic (`on-chain/`, specs in `spec/`); MeshJS SDK, app layer and
   deploy command (`off-chain/src/`); the web app (`frontend/`).

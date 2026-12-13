@@ -38,7 +38,7 @@ El claim `f901e041008e7a56db695682a5a5d3b26cc3a10826f452a4ff238bae000001a26e05be
 
 **La operación ya se cerró. No ejecutar open, issue, trade, settle ni exit para comprobarla.** El token se quemó. Consultar el historial es suficiente. Un nuevo intento consumiría fondos de prueba y produciría otra operación.
 
-La tesorería tenía 90 tADA en la consulta del 13 de diciembre posterior a ambas pruebas. Verificar capacidad antes de una nueva operación.
+La tesorería tenía 90 tADA en la consulta del 13 de diciembre posterior a ambas pruebas (punta de Preprod 5523493, una salida con 90 000 000 lovelace). Verificar capacidad antes de una nueva operación.
 
 La dirección administradora ya estaba financiada. Se reutilizó el saldo existente en lugar de solicitar más fondos al faucet. Se crearon tres wallets distintas, con 35 tADA iniciales para el proveedor, 120 para el inversor y 20 para el keeper. La wallet del administrador financió estas tres. El despliegue existente ya tenía 200 tADA en la tesorería. Se verificaron seis transacciones y se reutilizaron los contratos.
 

@@ -29,6 +29,12 @@ import { Activity, headroom, meterState, openNet, Ripman, tip } from "./index.js
 // FAKE, as in production on a test network: the demo treasury is our own
 // instance of Intersect's treasury validators holding faucet ada.
 
+// The standalone test phase can run without Yaci. A live required devnet
+// must exercise Ripman rather than silently skipping a missing blueprint.
+if (process.env.CARDANO_INIT_REQUIRE_DEVNET?.trim() && STORE && !hasBundledBlueprint()) {
+  throw new Error("Devnet is live but the Ripman blueprint is missing. Build on-chain first.");
+}
+
 const canRun = STORE !== "" && hasBundledBlueprint();
 
 describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
