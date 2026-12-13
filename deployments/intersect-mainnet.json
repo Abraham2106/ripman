@@ -1,0 +1,1246 @@
+{
+  "readAt": "2026-12-13T00:32:35.149Z",
+  "indexer": "Demeter (Blockfrost API), Cardano mainnet",
+  "reserves": [
+    {
+      "stake": "stake1784sdxt6jjennmstphgdu7l7c2scf5d02a6cve2dgn5s2kq5u3j9v",
+      "source": "Governance action 'Withdraw 25,400,000 ada for Intersect: Governance coordination and technical ...' (gov_action1k02990lhw6wh74t7c6ufw3mqaek9ujtvyan99dj5qv5kvcs7pn8sgx6wlxf)",
+      "addresses": [
+        "addr1x84sdxt6jjennmstphgdu7l7c2scf5d02a6cve2dgn5s2k8tq6vh499n88hqkrwsmealas4psng674m4sej5638fq4vqmxs59w"
+      ],
+      "lovelace": "1773896047230"
+    },
+    {
+      "stake": "stake17xzc8pt7fgf0lc0x7eq6z7z6puhsxmzktna7dluahrj6g6ghh5qjr",
+      "source": "Intersect's 2025 treasury reserve contract, named in enacted actions such as 'IO: Cardano Upgrades' (gov_action1w0shrfxqwv95kk0v4cn34wylz25a2cmqkq5jpc0e2yrahhqava3qz6es0cp)",
+      "addresses": [
+        "addr1xxzc8pt7fgf0lc0x7eq6z7z6puhsxmzktna7dluahrj6g6v9swzhujsjlls7dajp59u95re0qdk9vh8mumlemw89535s4ecqxj"
+      ],
+      "lovelace": "6871177017160"
+    }
+  ],
+  "vendors": [
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "1f727332c267256f70a69e796006965680c04724ff93f26734bc374f271144eb#0",
+      "lovelace": "3499720",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "159582730000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "159582730000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "159582730000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "90525050000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "90525050000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "1176630",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "900a4496ce6466c83c86316b99cb60bad7af9314101a064abcc9a23c04a47561#0",
+      "lovelace": "4850000000000",
+      "payouts": [
+        {
+          "maturation": 1806361200000,
+          "lovelace": "1940000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1822258800000,
+          "lovelace": "2425000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1837983600000,
+          "lovelace": "485000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "92c602a6d14ea4e09abbb24fbd80db9ff8ec00ca7358a344f20db635738f28fb#0",
+      "lovelace": "1176630",
+      "payouts": []
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "0c1eabf48efe02ef7dfd3a67535aca9cb05fd23e6755de531b4e80ae97c60d46#0",
+      "lovelace": "2236890",
+      "payouts": [
+        {
+          "maturation": 1790809200000,
+          "lovelace": "343645900000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "1176630",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "c7fd929e3ee2e6cc79f48e8daf7d78dfd04ca3c836d33afd56b41d9a16120d00#0",
+      "lovelace": "4853060",
+      "payouts": [
+        {
+          "maturation": 1801267200000,
+          "lovelace": "212880000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "212880000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "212880000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "667024000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "667024000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "667024000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "21288000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "21288000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "1189560",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "07de0541f8a30ca9c5e2f4af4c5372b3f9d97ee3349aeb959baabfa7b23ec139#0",
+      "lovelace": "7272186630000",
+      "payouts": [
+        {
+          "maturation": 1799971200000,
+          "lovelace": "458606370000",
+          "status": "active"
+        },
+        {
+          "maturation": 1807743600000,
+          "lovelace": "458606370000",
+          "status": "active"
+        },
+        {
+          "maturation": 1794700800000,
+          "lovelace": "851697540000",
+          "status": "active"
+        },
+        {
+          "maturation": 1799971200000,
+          "lovelace": "851697540000",
+          "status": "active"
+        },
+        {
+          "maturation": 1799971200000,
+          "lovelace": "458606370000",
+          "status": "active"
+        },
+        {
+          "maturation": 1810335600000,
+          "lovelace": "851697540000",
+          "status": "active"
+        },
+        {
+          "maturation": 1810335600000,
+          "lovelace": "851697540000",
+          "status": "active"
+        },
+        {
+          "maturation": 1810335600000,
+          "lovelace": "393091170000",
+          "status": "active"
+        },
+        {
+          "maturation": 1805068800000,
+          "lovelace": "393091170000",
+          "status": "active"
+        },
+        {
+          "maturation": 1810335600000,
+          "lovelace": "393091170000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "1310303850000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "b65c86e525de8a28b15059f1c45b28e3f7bbdff78c42ddf6f5ee9420568d8f61#0",
+      "lovelace": "240000000000",
+      "payouts": [
+        {
+          "maturation": 1819580400000,
+          "lovelace": "240000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "2780bf3da62dc2c74342ad06428551437af4b591160b6ff9ab83059c6d587e13#0",
+      "lovelace": "1602356000000",
+      "payouts": [
+        {
+          "maturation": 1801267200000,
+          "lovelace": "417440000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "241279000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "241279000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "241278000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "241278000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "219802000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "02c343dc7f11ddb5dab23b322b5327e1abcc0c48dd59c871e9ca242776fdfc59#0",
+      "lovelace": "393750000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "131250000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "2b1b30a3b1f0a24020d7ef210a8d8e817ea41edbb5b87bf08dfc3c436d30681f#0",
+      "lovelace": "393750000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "131250000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "00e0327c7140efc00117b6a1a5281dceeabdecafe3236c74200168d54577e547#0",
+      "lovelace": "393750000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "131250000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "e09dae11bc53b75124d43a33a7b8762a116a817dc42c03cbae765f85b8422b96#0",
+      "lovelace": "393750000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "131250000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "131250000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "00a82320d65e2de640450cd6a957bc2dff00778d674c831ca6b6b640a9bc7037#0",
+      "lovelace": "2152274540000",
+      "payouts": [
+        {
+          "maturation": 1801267200000,
+          "lovelace": "890596360000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "766902420000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "494775760000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "ed590a01b3e345c99606b8f909890028efa3e61498fdee69f8b1084ee23fbb00#0",
+      "lovelace": "1363586260000",
+      "payouts": [
+        {
+          "maturation": 1801267200000,
+          "lovelace": "334464560000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "334464560000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "334464560000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "360192580000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "81ceb485aba2b7c63be43042dda5d119f4a1fe68ee086ffcac0795db3dce98b5#0",
+      "lovelace": "4042780",
+      "payouts": [
+        {
+          "maturation": 1797292800000,
+          "lovelace": "149416510000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "68971470000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "68971470000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "68971470000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "68971470000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "120700060000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "120700060000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "120700060000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "1224040",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "2d17abfea2bf9b1d1471683f3d239aad581096e4d6f5f92ae28051a8c6f4e258#0",
+      "lovelace": "1060647500000",
+      "payouts": [
+        {
+          "maturation": 1799971200000,
+          "lovelace": "212129500000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "212129500000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "212129500000",
+          "status": "active"
+        },
+        {
+          "maturation": 1814310000000,
+          "lovelace": "212129500000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "212129500000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "ebf35b980a4294b8f984910658929e740f87e7ae3436f312b1740dc1625786b9#0",
+      "lovelace": "1226250000000",
+      "payouts": [
+        {
+          "maturation": 1798675200000,
+          "lovelace": "408750000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "408750000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819666800000,
+          "lovelace": "408750000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "565532be1ec289169149d70ac42374cd4099c2d72a6cec376f7d69b48d1cff93#0",
+      "lovelace": "5297398450000",
+      "payouts": [
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "403837550000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "451347850000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "4983a4b64ae3a8d69e8d823028aa6c670f6f013fbd68fbdf204674681ea1d1f1#0",
+      "lovelace": "2512730",
+      "payouts": [
+        {
+          "maturation": 1803686400000,
+          "lovelace": "49593092400",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "49593092400",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "1224040",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "b168205849696eca1c2d171fb201d6252a33df000a08552e43e674d57056e505#0",
+      "lovelace": "7016680",
+      "payouts": [
+        {
+          "maturation": 1795996800000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1806361200000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1798588800000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1793318400000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "5228599800",
+          "status": "active"
+        },
+        {
+          "maturation": 1793318400000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1795996800000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1798588800000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1806361200000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1814310000000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "18474497400",
+          "status": "active"
+        },
+        {
+          "maturation": 1822258800000,
+          "lovelace": "1189560",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "e387b0dd3156a1b5a0679086e0b3efe63cdc43a23ff21baf0ccb1b1cec0493c1#0",
+      "lovelace": "729000000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "76800000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "50000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1824850800000,
+          "lovelace": "1200000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1806361200000,
+          "lovelace": "336000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1814310000000,
+          "lovelace": "152000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1824850800000,
+          "lovelace": "8000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1793318400000,
+          "lovelace": "31500000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1798588800000,
+          "lovelace": "63000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1808866800000,
+          "lovelace": "9500000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "1000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "ae8bca9887de30952815e7a20544bd94b509cedd62c916cd8bcbc53c433fb2b5#0",
+      "lovelace": "320762000000",
+      "payouts": [
+        {
+          "maturation": 1798588800000,
+          "lovelace": "320762000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "4062813e49c8c755c07da20a73bcce7fb43bad371a548da85aa94760c130fc56#0",
+      "lovelace": "2353260",
+      "payouts": [
+        {
+          "maturation": 1795996800000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "1176630",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "44a56c20b31e22a8a0c615593b9c6f029ab013c703464045187019b19a06db25#0",
+      "lovelace": "8236410",
+      "payouts": [
+        {
+          "maturation": 1797292800000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1803772800000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1806361200000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "1176630",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "feb6936079d2e0d1edeebb3f76b12bdf77550f65d47631cd90d7b46954a23afa#0",
+      "lovelace": "8236410",
+      "payouts": [
+        {
+          "maturation": 1795996800000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1797292800000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "1176630",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "1176630",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "ae06bae3d7bc46cc8007b104abf7a82478d9d91e25b1eae2f9d73aef2bfbe319#0",
+      "lovelace": "10000000",
+      "payouts": [
+        {
+          "maturation": 1755835200000,
+          "lovelace": "10000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "0ff9c7e3f54232168b4de7e205d20e1d1dbf2781608b8dde4a974a1127729096#0",
+      "lovelace": "69750000000",
+      "payouts": [
+        {
+          "maturation": 1767225600000,
+          "lovelace": "69750000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "9709550b764b6ef13f8f06a80525a3cf0f7c5435c5e4e6ed0d20f55af7a81f2b#0",
+      "lovelace": "2516580000000",
+      "payouts": [
+        {
+          "maturation": 1772236800000,
+          "lovelace": "41580000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1767052800000,
+          "lovelace": "495000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1767052800000,
+          "lovelace": "495000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1772236800000,
+          "lovelace": "495000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1772236800000,
+          "lovelace": "495000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1774825200000,
+          "lovelace": "495000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "ee0d1b5c8eec15d7fb9006689231047f1a8e89342af2eafdb8d9481a998a8716#0",
+      "lovelace": "59716000000",
+      "payouts": [
+        {
+          "maturation": 1803772800000,
+          "lovelace": "8834000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1806447600000,
+          "lovelace": "8833000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "8833000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1811631600000,
+          "lovelace": "8834000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1814310000000,
+          "lovelace": "8834000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1816902000000,
+          "lovelace": "8834000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1819580400000,
+          "lovelace": "6714000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "9b69b22af874f4c595b7f74978a893404d9c42b9873ae700d0235a67998308c8#0",
+      "lovelace": "162500000000",
+      "payouts": [
+        {
+          "maturation": 1772236800000,
+          "lovelace": "162500000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "e253937bc2f0d24fdf3cca4030248d55a0d5318ee08d719b61292346b6918ef1#0",
+      "lovelace": "101788000000",
+      "payouts": [
+        {
+          "maturation": 1780095600000,
+          "lovelace": "26233000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1782774000000,
+          "lovelace": "26233000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785366000000,
+          "lovelace": "26233000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1788044400000,
+          "lovelace": "23089000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "7c5108507c39ad64c211f26f5cbd25152cbac8b5c4cfb87573b3fd0a3723a678#0",
+      "lovelace": "1982934000000",
+      "payouts": [
+        {
+          "maturation": 1785455999000,
+          "lovelace": "901334000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785384000000,
+          "lovelace": "540800000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785455999000,
+          "lovelace": "540800000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "0333fd930fe26769b4ddfb5845f606a1b829cc7fe94fa7006f44de084e5abd8b#0",
+      "lovelace": "5531761000000",
+      "payouts": [
+        {
+          "maturation": 1785455999000,
+          "lovelace": "929500000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1793404799000,
+          "lovelace": "929500000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785455999000,
+          "lovelace": "1577333000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785455999000,
+          "lovelace": "1577334000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785455999000,
+          "lovelace": "518094000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "4bb95d232fe2b4ba972a366e28f3c9516c48d59ec4f3cfc4b47b3f41db7eedd9#0",
+      "lovelace": "50000000000",
+      "payouts": [
+        {
+          "maturation": 1795993200000,
+          "lovelace": "50000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "1f68cdd966f27f4fff72be4b2ed47bc41504ef9b3261799ae8f7ff2454a2804a#0",
+      "lovelace": "19920000000",
+      "payouts": [
+        {
+          "maturation": 1788044400000,
+          "lovelace": "19920000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "dda8c25e9ea870fefa2fafac5a02d044ec1d2ad07ba489f08c27a0d58efaa031#0",
+      "lovelace": "338725000000",
+      "payouts": [
+        {
+          "maturation": 1788044400000,
+          "lovelace": "338725000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "1ddfd51eb7dd8f3322d6d9b328a254707b71ce8f417878349e961842a4cd7533#0",
+      "lovelace": "800000000000",
+      "payouts": [
+        {
+          "maturation": 1795996800000,
+          "lovelace": "800000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "2a945422ce32741cbcc6d34c4be6c31eb97bf6ad2ca88b587b5ca7c6b8eb7255#0",
+      "lovelace": "110000000000",
+      "payouts": [
+        {
+          "maturation": 1802649600000,
+          "lovelace": "97500000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1809039600000,
+          "lovelace": "12500000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "a7ac4d6ed2c9bc72f47ae68231f1ce5d42c33874f4545a7485bb071c7c7bd0bd#0",
+      "lovelace": "100010000000",
+      "payouts": [
+        {
+          "maturation": 1782774000000,
+          "lovelace": "10000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1774825200000,
+          "lovelace": "50000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1795996800000,
+          "lovelace": "50000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "993a4facada823427b7adc72438c6860e8851e5d40c8075489bd6bde36b9e882#0",
+      "lovelace": "17666000000",
+      "payouts": [
+        {
+          "maturation": 1798588800000,
+          "lovelace": "8833000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "8833000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "e547d0903ffebd3d48a76eddf0600bcab8d5bb33ffcfeb49bb5fa627529f4096#0",
+      "lovelace": "20000000000",
+      "payouts": [
+        {
+          "maturation": 1800576000000,
+          "lovelace": "20000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "66f9422f4431517ad19c3df76eaaa394835bed665b0b529390ac6dd1f2cdbb87#0",
+      "lovelace": "1185000000000",
+      "payouts": [
+        {
+          "maturation": 1777503600000,
+          "lovelace": "300000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1782774000000,
+          "lovelace": "100000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1793318400000,
+          "lovelace": "75000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1793318400000,
+          "lovelace": "200000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1773532800000,
+          "lovelace": "500000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1801267200000,
+          "lovelace": "10000000000",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "address": "addr1xxyzewehw7dh78ea62mkgdnzmcdlcxqt4u39a7pqc0v0at5g9janwaum0u0nm54hvsmx9hsmlsvqhteztmuzps7cl6hq7d35th",
+      "utxo": "fdbbb609a4ca9d6fcdf6efde3b9fea2ef1c3e9e929def1167be959fe74c84857#0",
+      "lovelace": "832000000000",
+      "payouts": [
+        {
+          "maturation": 1785384000000,
+          "lovelace": "416000000000",
+          "status": "active"
+        },
+        {
+          "maturation": 1785384000000,
+          "lovelace": "416000000000",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "address": "addr1x9d6k9z6t6fvsetj2djmerargk475lef9gfvshy4rwh4h7jm4v295h5jepjhy5m9hj86x3dtafljj2sjepwf2xa0t0aq048cay",
+      "utxo": "b5ae16e39632875ce32a2f72edc4c0d9123f86efdf9eba0df04604dcdf46f0cf#0",
+      "reason": "no inline datum"
+    }
+  ]
+}
