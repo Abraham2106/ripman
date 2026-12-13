@@ -73,7 +73,7 @@ just frontend  # the app at http://localhost:5173 (preprod; needs a Demeter key)
 ## 2. Local demo with illustrative amounts
 
 Example values, not market prices: a payout of **100 tADA nominal**, its claim
-listed at **94 tADA**, and the **1%** platform fee (a placeholder).
+listed at **94 tADA**, and the configured **1%** settlement fee.
 
 | Step | Who | Expected on chain (by the specs) |
 |---|---|---|
@@ -106,7 +106,7 @@ cd off-chain
 npm run --silent inspect -- CLAIM_UNIT
 ```
 
-Use the actual hex unit in place of the placeholder. For the local demo, use
+Supply the full hex unit. For the local demo, use
 the devnet's exported `INDEXER_URL` and the deployment written by `just demo`.
 No wallet or React imports are needed. [TypeScript example](../off-chain/examples/inspect.ts).
 
@@ -197,14 +197,9 @@ viewports, and a simulated provider outage followed by recovery.
 The sample cannot authorize a real purchase. Wallet signing and on-chain
 execution require the separate devnet suite.
 
-## 3. Preprod test treasury vs mainnet snapshot
+## 3. Preprod deployment
 
-- **Preprod, preview, devnet:** the treasury is **FAKE**: our own instance of
-  Intersect's unchanged treasury validators holding test ada, with Fund open to
-  any wallet. Addresses: README Preprod table.
-- **Mainnet:** read-only. `just intersect` writes Intersect's real treasury
-  contracts to `deployments/intersect-mainnet.json`; the page shows its panel
-  only if that file exists. Nothing of Ripman is deployed on mainnet.
+Ripman runs its own instance of the Intersect treasury validators with test funds and open Fund permission. The public build targets Preprod. Its [addresses and policy IDs](../README.md#deployments) come from the deployment manifest.
 
 ### Verify deployment references offline
 

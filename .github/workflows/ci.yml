@@ -46,5 +46,9 @@ jobs:
         run: |
           node off-chain/scripts/check-preprod.mjs
           sh off-chain/scripts/check-package.sh --isolated
-      - name: Verify public frontend
-        run: node frontend/smoke/public-build.mjs
+      - name: Verify public frontend with a synthetic provider value
+        env:
+          VITE_DEMETER_API_KEY: RIPMAN_SECRET_CANARY_92741
+        run: |
+          npm --prefix frontend run build
+          node frontend/smoke/public-build.mjs

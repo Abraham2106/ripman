@@ -87,6 +87,16 @@ describe("Lace synchronization", () => {
     expect(events.at(-1)?.phase).toBe("synced");
   });
 
+  it("finishes a confirmed transaction once even when the UI observer fails", async () => {
+    const { app, wallet, getUtxos, submitTx, fetchUTxOs } = setup();
+    getUtxos.mockResolvedValue([output]);
+    app.onTransaction = () => { throw new Error("view unavailable"); };
+    await expect(app["signSubmitWait"](wallet, "unsigned")).resolves.toBe(hash);
+    expect(wallet.signTx).toHaveBeenCalledTimes(1);
+    expect(submitTx).toHaveBeenCalledTimes(1);
+    expect(fetchUTxOs).toHaveBeenCalledTimes(2);
+  });
+
   it("reports four steps before requesting a split signature", async () => {
     const {app, wallet} = setup();
     const {pubKeyAddress, serializeAddressObj} = await import("@meshsdk/core");
