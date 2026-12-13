@@ -115,3 +115,20 @@ con varias direcciones, cambio, colateral y semilla reservada. Si no hay
 evidencia antes de las 09:00 de Costa Rica, diferir esa optimización.
 Objetivo por validar: dos minutos más tiempo humano de firma. El formulario
 debe usar el último SHA de main, después de CI y aprobación de merge.
+
+### Recuperación ante fallos en Preprod
+
+- Para continuar, la wallet y una nueva lectura del proveedor deben coincidir en
+  el hash y el índice de al menos una salida. Si la segunda lectura falla o
+  discrepa, la interfaz retira el comprobante y vuelve a esperar. Esto requiere
+  un proveedor fiable y una wallet legítima. No garantiza finalidad de bloque.
+- Si el envío supera 60 segundos, su resultado es desconocido. La espera de
+  confirmación y sincronización tiene un límite separado de cinco minutos.
+  Ninguno de estos plazos cancela una transacción ni provoca un reenvío.
+- Ante una interrupción, conservar los hashes, revisar actividad de la wallet
+  y Cardanoscan Preprod, y verificar qué pasos llegaron a cadena antes de
+  iniciar otra operación. Una firma anterior puede haber surtido efecto.
+  El bloqueo de acciones simultáneas es por instancia de la interfaz.
+  Recargar o abrir otra pestaña no recupera el bloqueo ni los comprobantes.
+- La comprobación en Chromium usa eventos simulados. Repetir el flujo con
+  Lace real en Preprod antes de afirmar mejoras de latencia o compatibilidad.

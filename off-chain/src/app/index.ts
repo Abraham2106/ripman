@@ -24,7 +24,7 @@ import {
 } from "@meshsdk/core";
 import { SETTINGS_TOKEN_NAME } from "@contracts-library/meshjs";
 
-import { submitOnce, SubmissionError } from "./submission.js";
+import { submitOnce, SubmissionError, within } from "./submission.js";
 export { SubmissionError } from "./submission.js";
 import { Claims, ClaimError, type Inspection } from "./claims.js";
 export { quoteClaim, marketTotals, type MarketAmounts } from "./quote.js";
@@ -541,28 +541,37 @@ export class Ripman {
    * the next transaction does not pick an input this one spent.
    */
   async waitFor(hash: string, wallet?: Wallet, timeoutMs = 300_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    const remaining = () => Math.max(0, deadline - Date.now());
+    const indices = (rows: UTxO[]) => new Set(rows
+      .filter(({ input }) => input.txHash === hash && Number.isSafeInteger(input.outputIndex) && input.outputIndex >= 0)
+      .map(({ input }) => input.outputIndex));
+    const readChain = async () => indices(await within(this.net.provider.fetchUTxOs(hash), remaining()));
     let indexed = false;
-    let recheck = false;
-    for (const start = Date.now(); Date.now() - start < timeoutMs; await sleep(2_000)) {
+    for (; remaining() > 0; await sleep(Math.min(2000, remaining()))) {
       try {
         if (!indexed) {
-          if (!(await this.net.provider.fetchUTxOs(hash)).length) continue;
+          if (!(await readChain()).size || !remaining()) continue;
           indexed = true;
           this.notify({ phase: "indexed", hash });
         }
-        // Poll the wallet alone while it catches up. Recheck chain visibility
-        // before allowing the next signature after a delayed sync.
         if (!wallet) return;
-        if ((await wallet.getUtxos()).some(u => u.input.txHash === hash)) {
-          if (!recheck || (await this.net.provider.fetchUTxOs(hash)).length) return;
-          indexed = false;
-          this.notify({ phase: "submitted", hash });
-          recheck = false;
-        } else {
-          recheck = true;
+        const mine = indices(await within(wallet.getUtxos(), remaining()));
+        if (!mine.size || !remaining()) continue;
+        // Revalidate even after an immediately successful wallet read.
+        // A new step requires an exact output reference on both sides.
+        indexed = false;
+        try {
+          const current = await readChain();
+          if (remaining() && [...mine].some(index => current.has(index))) {
+            indexed = true;
+            return;
+          }
+        } finally {
+          if (!indexed) this.notify({ phase: "submitted", hash });
         }
       } catch {
-        if (indexed) recheck = true;
+        // Retry reads only, within the original deadline.
       }
     }
     throw new SubmissionError(indexed ? "walletPending" : "confirmationPending", hash);
