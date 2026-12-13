@@ -315,7 +315,7 @@ export function App() {
                       setConnecting(false);
                     }}
                   >
-                    <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="dmtr_…" autoComplete="off" aria-label="Demeter API key" />
+                    <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="blockfrost1…" autoComplete="off" aria-label="Demeter API key" />
                     <button className="primary act" type="submit" disabled={connecting} data-pending={connecting || undefined} aria-busy={connecting || undefined}>
                       <span className="act-label">Connect</span>
                       <span className="dots" aria-hidden="true"><i /><i /><i /></span>
