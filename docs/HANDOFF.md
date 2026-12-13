@@ -15,8 +15,24 @@
 | Fondos y wallets | Cuatro direcciones distintas. Se usó el saldo de prueba existente del administrador. |
 | Cadena | Seis transacciones de despliegue verificadas y ocho del recorrido público. Suministro final del claim igual a cero. |
 | SDK | Procedencia Fund y neto de 99 tADA validados antes de cobrar. Se detectó una lectura inconsistente inmediatamente después de liquidar. |
-| Chromium headless | Pasaron dos simulaciones CIP-30 sobre el sitio público con consultas reales a Preprod. Falta aprobar una conexión en las extensiones reales. |
+| Chromium headless | Pasaron dos simulaciones CIP-30 sobre el sitio público con consultas reales a Preprod. |
+| Wallet real | Lace en Chrome sobre Preprod. Conectó y abrió un adelanto con cuatro firmas desde una wallet recién fondeada. Ver abajo. |
 | GitHub | [Workflow de la entrega 8f95536](https://github.com/Abraham2106/ripman/actions/runs/49060795426). Se ejecuta en una rama independiente. |
+
+## Prueba con una wallet real (Lace)
+
+El 13 de diciembre se probó el sitio público con Lace en Chrome. La wallet era nueva, de prueba y en Preprod, fondeada con 10,000 tADA del faucet en una sola salida.
+
+Esa prueba encontró un fallo. Abrir un adelanto reserva la salida de ada más grande como colateral y emite los claims desde otra. Con una sola salida, la operación se rechazaba con un mensaje genérico. Se corrigió en [#20](https://github.com/Abraham2106/ripman/pull/20): si la wallet tiene una sola salida, `openAdvance` primero se envía 5 ada a sí misma. Además, la página muestra el error de la wallet. Una wallet nueva firma cuatro veces la primera vez.
+
+| Paso | Bloque | Cardanoscan |
+|---|---:|---|
+| Separar 5 ada | 5523297 | [36a66716c1c4…](https://preprod.cardanoscan.io/transaction/36a66716c1c42e22e7d317672e7f3b2948b41f87cc1d1356e570a681614f40ad) |
+| Registro del guard | 5523304 | [96fe108c5aec…](https://preprod.cardanoscan.io/transaction/96fe108c5aec95d2667e0fc2e0bf16309a86544a69c028649ed3ea356b4f895b) |
+| Fund del contrato | 5523306 | [d8f7495fbb82…](https://preprod.cardanoscan.io/transaction/d8f7495fbb824a17fa631238218bd2b9bdc6279105a6d838e6b5405bea01a47f) |
+| Emisión del claim | 5523318 | [5b44f2f6e986…](https://preprod.cardanoscan.io/transaction/5b44f2f6e9860d648e2ee3379a800845d1a88121b7c42d596fa44d7db227ff8f) |
+
+El claim `f901e041008e7a56db695682a5a5d3b26cc3a10826f452a4ff238bae000001a26e05bec0` quedó en la wallet de Lace. Esa wallet es `addr_test1qpeunlkl6jqf5mg5we03j266nlmd2mw9rdzn8cfd8vyp8jkk90hdeewxjly4l6zenwhar6x3wfla32qctr02f6usq0ds9rwx3z`. Las cuatro firmas tardaron unos 12 minutos en total. Cada paso espera a que el anterior se confirme y a que la wallet lo vea.
 
 ## Punto de partida para quien retoma
 
@@ -95,7 +111,7 @@ JS
 
 ## Hacia dónde vamos
 
-1. **Validación de navegador.** Validar el permiso de conexión real en Lace y Eternl. Las simulaciones ya pasaron. El usuario aún no tiene una extensión configurada. Usar un perfil de prueba, elegir Preprod y contrastar la dirección con el explorador. No importar la wallet del administrador.
+1. **Validación de navegador.** Lace ya está validada con conexión y firmas reales (ver arriba). Falta Eternl. La página debería mostrar el paso en curso mientras espera cada confirmación ("paso 3 de 4"), porque hoy solo dice "Open advance…".
 2. **CI y entrega.** Verificar el resultado real de GitHub Actions en la rama de entrega. Revisar el guion del jurado con los enlaces de esta página. No confundir pruebas locales con CI remota.
 3. **Robustez del SDK.** Integrar la recuperación por etapa en la API pública y cubrir las lecturas inconsistentes tras la confirmación. No reintentar firmas automáticamente. Distinguir cobro con quema y entrega al titular.
 4. **Después del hackathon.** Completar Modify, pausa y reanudación reales, historiales largos y respaldos ambiguos. Solicitar revisión independiente antes de considerar fondos reales. El Playground queda para después de construir la plataforma.
