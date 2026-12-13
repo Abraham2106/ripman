@@ -42,7 +42,7 @@ import * as offer from "../offer/index.js";
 // SundaeSwap treasury validators: a treasury Fund creates a vendor contract
 // whose vendor is the receivable, the vendor company issues claims, an
 // investor holds one, anyone settles the matured payout, and only the holder
-// can release it. Skips without a devnet, like the GiftCard round-trip.
+// can release it. Skips without a devnet.
 //
 // Not real: the treasury UTxO is created by a plain payment to the treasury
 // address. On mainnet it comes from a governance treasury withdrawal, which a

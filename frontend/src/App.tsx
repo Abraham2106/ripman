@@ -500,7 +500,7 @@ const phaseText = {
   signature: "Review and sign in your wallet.",
   submitting: "Signed. Sending to the network…",
   submitted: "Submitted. Waiting for the chain to confirm…",
-  indexed: "Confirmed on chain. Waiting for wallet sync, which can take 2–3 minutes. Keep this tab open.",
+  indexed: "Confirmed on chain. Waiting for wallet sync. Keep this tab open and check your wallet before retrying.",
   synced: "Wallet synced. Updating the app…",
 };
 

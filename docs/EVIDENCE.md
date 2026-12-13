@@ -34,7 +34,7 @@ Claim unit `f901e041008e7a56db695682a5a5d3b26cc3a10826f452a4ff238bae000001a26e05
 | Fund the contract | 5523306 | [d8f7495fbb82…](https://preprod.cardanoscan.io/transaction/d8f7495fbb824a17fa631238218bd2b9bdc6279105a6d838e6b5405bea01a47f) | The vendor opens the milestone contract against the demo treasury. |
 | Issue a new claim | 5523318 | [5b44f2f6e986…](https://preprod.cardanoscan.io/transaction/5b44f2f6e9860d648e2ee3379a800845d1a88121b7c42d596fa44d7db227ff8f) | Lace receives a different claim. This record ends at issuance. |
 
-![Lace transaction record](screenshots/lace.png)
+[Operator record of the four signature prompts](HANDOFF.md#prueba-con-una-wallet-real-lace)
 
 ## C · Deployment
 

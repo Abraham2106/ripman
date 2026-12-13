@@ -20,4 +20,4 @@ The walkthrough uses a recorded Cardano Preprod run. No wallet, key or signature
 
 ## Live mode
 
-[Launch Preprod](https://ripman.vercel.app/#console) with an external provider key. Signing requires a funded Preprod wallet. The recorded token is burned. The demo treasury held only 90 tADA at the 13 December capacity check, below the historical 100 tADA example. Check current capacity before a new run. The demonstration does not require repeating a payment.
+[Launch Preprod](https://ripman.vercel.app/#console) with an external provider key. Signing requires a funded Preprod wallet. The recorded token is burned. The demo treasury held only 90 tADA at the 13 December check (Preprod tip 5523493), below the historical 100 tADA example. Check current capacity before a new run. The demonstration does not require repeating a payment.

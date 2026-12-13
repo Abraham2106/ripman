@@ -12,7 +12,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { type ChainProvider, createProvider, type GiftCardEnv, resolveNetwork } from "./node.js";
+import { type ChainProvider, createProvider, type ChainEnv, resolveNetwork } from "./node.js";
 import { patchYaci } from "./yaci.js";
 
 export { patchYaci };
@@ -31,7 +31,7 @@ export type Chain = {
   magic: () => Promise<number | undefined>;
 };
 
-export async function connect(env: GiftCardEnv): Promise<Chain> {
+export async function connect(env: ChainEnv): Promise<Chain> {
   const provider = createProvider(env.provider);
   if (provider instanceof YaciProvider && env.provider.kind === "yaci") patchYaci(provider, env.provider.url);
   const network: NetworkInput = await resolveNetwork(env, provider);
