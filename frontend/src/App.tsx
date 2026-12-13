@@ -2,7 +2,8 @@ import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useMemo
 import type { app } from "ripman-off-chain";
 
 import type { Connected, Session } from "./chain";
-import { ENV_KEY, NETWORK } from "./config";
+import { ClaimReceipt, PreprodLedger } from "./PreprodLedger";
+import { ENV_KEY, NETWORK, deploymentFor } from "./config";
 import { type Installed, installedWallets } from "./wallets";
 import { INTERSECT, sum, upcoming } from "./intersect";
 import { Feed, Holdings, MeterGauge, Ticker, YieldCurve } from "./charts";
@@ -225,9 +226,11 @@ export function App() {
   const test = NETWORK !== "mainnet";
   const held = snap?.advances.reduce((s, a) => s + a.held, 0n);
   const waiting = snap?.settlements.reduce((s, x) => s + x.lovelace, 0n);
-  const feeBps = session?.ripman.deployment.fee?.bps ?? 0;
-  const fee = session ? feeBps / 100 : undefined;
-  const treasuryAddr = session?.ripman.deployment.scripts?.treasury?.treasuryAddress;
+  const deployment = session?.ripman.deployment ?? deploymentFor(NETWORK);
+  const recorded = NETWORK === "preprod" && !SAMPLE && !snap;
+  const feeBps = deployment?.fee?.bps ?? 0;
+  const fee = feeBps / 100;
+  const treasuryAddr = deployment?.scripts?.treasury?.treasuryAddress;
   const pane = { session: session!, conn, snap, claims, busy: !!busy, run, feeBps };
   const asked = snap?.listings.reduce((s, l) => s + l.price, 0n);
   const best = snap?.listings.reduce<number | undefined>((m, l) => {
@@ -249,7 +252,7 @@ export function App() {
         <header className="bar">
           <a className="mark" href="#top"><strong>Ripman</strong><span>treasury receivables</span></a>
           <nav>
-            <a href="#live">Live</a>
+            <a href="#live">{recorded ? "Preprod activity" : "Live"}</a>
             <a href="#how">How it works</a>
             <a href="#console">Console</a>
             <a href="#build">Build on it</a>
@@ -292,36 +295,38 @@ export function App() {
                 />
               </span>
             </div>
-            <TermSheet snap={snap} claims={claims} feeBps={feeBps} />
+            {recorded ? <ClaimReceipt /> : <TermSheet snap={snap} claims={claims} feeBps={feeBps} />}
             <figcaption>Mercury, patron of merchants</figcaption>
           </figure>
         </section>
       </div>
 
-      <section className="market" id="live" aria-label="The market, read from the chain">
+      <section className="market" id="live" aria-label={recorded ? "Treasury and recorded sale" : "The market, read from the chain"}>
         <div className="wrap">
-          <Ticker tip={tip} network={NETWORK} />
-          <div className="market-top">
-            <div className="headline">
-              <p className="lbl">In the treasury instance</p>
-              <p className="big"><AdaTween l={snap?.treasury} /></p>
-              <p className="stamp"><span className={snap ? "dot live" : "dot"} />{stamp}</p>
+          {recorded ? <PreprodLedger /> : <>
+            <Ticker tip={tip} network={NETWORK} />
+            <div className="market-top">
+              <div className="headline">
+                <p className="lbl">In the treasury instance</p>
+                <p className="big"><AdaTween l={snap?.treasury} /></p>
+                <p className="stamp"><span className={snap ? "dot live" : "dot"} />{stamp}</p>
+              </div>
+              <dl className="stats">
+                <div><dt>Held for milestones</dt><dd><AdaTween l={held} /></dd><p>{snap ? `across ${snap.advances.length} open advance${snap.advances.length === 1 ? "" : "s"}` : "\u00a0"}</p></div>
+                <div><dt>Claims for sale</dt><dd><CountTween n={snap?.listings.length} /></dd><p>{asked !== undefined ? <><Ada l={asked} /> asked</> : "\u00a0"}</p></div>
+                <div><dt>Best yield on offer</dt><dd className="hot">{snap ? pct(best) : "—"}</dd><p>a year, after the {fee ?? 0}% fee</p></div>
+                <div><dt>Awaiting holders</dt><dd><AdaTween l={waiting} /></dd><p>in the claim vault</p></div>
+              </dl>
             </div>
-            <dl className="stats">
-              <div><dt>Held for milestones</dt><dd><AdaTween l={held} /></dd><p>{snap ? `across ${snap.advances.length} open advance${snap.advances.length === 1 ? "" : "s"}` : "\u00a0"}</p></div>
-              <div><dt>Claims for sale</dt><dd><CountTween n={snap?.listings.length} /></dd><p>{asked !== undefined ? <><Ada l={asked} /> asked</> : "\u00a0"}</p></div>
-              <div><dt>Best yield on offer</dt><dd className="hot">{snap ? pct(best) : "—"}</dd><p>a year, after the {fee ?? 0}% fee</p></div>
-              <div><dt>Awaiting holders</dt><dd><AdaTween l={waiting} /></dd><p>in the claim vault</p></div>
-            </dl>
-          </div>
-          <div className="instruments">
-            <YieldCurve snap={snap} claims={claims} feeBps={feeBps} />
-            <MeterGauge meter={snap?.meter} known={!!snap} />
-            <Feed events={snap?.events ?? []} network={NETWORK} known={!!snap} first={firstSeen.current ?? new Set()} />
-          </div>
-          <Holdings snap={snap} />
-          <Ladder snap={snap} />
-          {INTERSECT && <MainnetPanel s={INTERSECT} />}
+            <div className="instruments">
+              <YieldCurve snap={snap} claims={claims} feeBps={feeBps} />
+              <MeterGauge meter={snap?.meter} known={!!snap} />
+              <Feed events={snap?.events ?? []} network={NETWORK} known={!!snap} first={firstSeen.current ?? new Set()} />
+            </div>
+            <Holdings snap={snap} />
+            <Ladder snap={snap} />
+            {INTERSECT && <MainnetPanel s={INTERSECT} />}
+          </>}
           <ul className="facts-row">
             <li>Treasury contracts vendored unchanged</li>
             <li>Validators written in Aiken</li>
@@ -417,15 +422,15 @@ export function App() {
             </div>
 
             <aside className="side">
-              <h4>Session</h4>
+              <h4>{session ? "Session" : "Deployment"}</h4>
               <dl className="facts">
                 <div><dt>Network</dt><dd>{NETWORK}</dd></div>
-                <div><dt>Wallet</dt><dd>{conn ? short(conn.address) : "not connected"}</dd></div>
+                {session && <div><dt>Wallet</dt><dd>{conn ? short(conn.address) : "not connected"}</dd></div>}
                 {treasuryAddr && <div><dt>Treasury</dt><dd title={treasuryAddr}>{short(treasuryAddr)}</dd></div>}
               </dl>
-              <h4>Activity</h4>
+              <h4>{session ? "Activity" : "Recorded activity"}</h4>
               {log.length === 0 ? (
-                <p className="muted mono">Nothing yet.</p>
+                NETWORK === "preprod" ? <p className="muted"><a href="/preprod.html">View the completed sale and four Lace signatures ↗</a></p> : <p className="muted mono">Activity appears after your first action.</p>
               ) : (
                 <ul className="log">{log.map((l, i) => <li key={i}><time>{l.at}</time>{l.line}</li>)}</ul>
               )}
@@ -607,7 +612,7 @@ function MainnetPanel({ s }: { s: NonNullable<typeof INTERSECT> }) {
 }
 
 function WalletPicker({ wallets, disabled, onPick }: { wallets: Installed[]; disabled: boolean; onPick: (id: string) => Promise<void> }) {
-  if (wallets.length === 0) return <span className="mono muted">No CIP-30 wallet</span>;
+  if (wallets.length === 0) return <span className="mono muted">{NETWORK === "preprod" ? "Read only" : "No CIP-30 wallet"}</span>;
   return (
     <span className="wallets">
       {wallets.map((w) => (

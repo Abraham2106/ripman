@@ -5,6 +5,12 @@ The [public app](https://ripman.vercel.app/) uses test ADA only. The
 needs no wallet. The treasury is the demonstration deployment with open
 Fund permission. It is not a production treasury.
 
+## Public activity panel
+
+The Vercel rewrites in [vercel.json](../frontend/public/vercel.json) and the Vite development server expose two read paths. `/ledger/tip` reads the Preprod tip. `/ledger/treasury` reads unspent amounts for the configured treasury address. The page polls once a minute without wallet credentials. The two reads are independent. The displayed block identifies the tip observed during the refresh.
+
+On timeout or inconsistent data the panel labels its saved observation at block 5524998. The sale timeline always describes a completed transaction history. Neither the saved balance nor the Koios panel supplies transaction inputs. Connecting the console uses the SDK provider. Check both routes after deployment and keep the treasury address aligned with the manifest when deploying a new instance.
+
 ## Reproduce the deployment checks
 
 Use Node 22.18+ or 24, Aiken 1.1.24 and just 1.59.0. See [DEVX](DEVX.md)

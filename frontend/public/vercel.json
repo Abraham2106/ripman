@@ -30,5 +30,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/ledger/tip",
+      "destination": "https://preprod.koios.rest/api/v1/tip"
+    },
+    {
+      "source": "/ledger/treasury",
+      "destination": "https://preprod.koios.rest/api/v1/address_utxos?_addresses=%7Baddr_test1xr6ng04syzm2x0myfrjsrj6l48k9p3aapxlrdcqlwg32w384xsltqg9k5vlkgj89q894l20v2rrm6zd7xmsp7u3z5azqp2vvpw%7D&select=address,value"
+    }
   ]
 }

@@ -10,6 +10,8 @@ A vendor can sell a scheduled treasury payment before it matures. A buyer can in
 
 [Walkthrough](JUDGE.md) · [Pitch PDF](docs/pitch.pdf) · [Receipts](docs/EVIDENCE.md) · [Security checks](SECURITY.md) · [GitHub Actions](https://github.com/Abraham2106/ripman/actions)
 
+The [activity panel](https://ripman.vercel.app/#live) reads the Preprod treasury balance and chain tip through Koios. If a read fails, the panel labels the recorded balance with its block number. Select a payout stage to inspect the corresponding receipt.
+
 The [public record](https://ripman.vercel.app/preprod.html) opens without a wallet or API key. It follows one claim across eight Cardano Preprod transactions. All amounts below are test ADA.
 
 | Step | What happened | Explorer |
