@@ -1,10 +1,15 @@
 # Ripman verification record
 
-These results describe the local DevX working tree before submission. The
-working tree contains uncommitted changes. Rerun the checks on the submitted
-commit. None of these checks constitutes an independent security audit.
+[Judge route](../JUDGE.md) · [Preprod evidence](EVIDENCE.md) · [Security matrix](../SECURITY.md)
 
-## Executed checks
+## Review by revision
+
+- [CI on b985ac5](https://github.com/Abraham2106/ripman/actions/runs/49078328914) passed required Yaci integration, Preprod manifest, isolated SDK and public bundle checks. Its local unit run passed 61 tests. These scopes overlap.
+- On 13 December, read-only Preprod checks returned the eight recorded blocks, an investor delta of 98,427,343 lovelace and a confirmed burn. Six deployment transactions were also resolved. Lace opened a separate advance. See [the two records](EVIDENCE.md).
+- For the judge package, [example checks](../off-chain/examples/devx/check.mjs) cover eight inputs across three programs. The [public build check](../frontend/smoke/public-build.mjs) compares 18 distinct links and both claim units. Chromium at 390 and 1440 px opened the recorded steps without a provider or wallet. This checks navigation, not signatures.
+- Match the final revision against [Actions](https://github.com/Abraham2106/ripman/actions). No independent security audit has been completed.
+
+## Earlier local checks
 
 | Check | Result | Scope |
 |---|---|---|

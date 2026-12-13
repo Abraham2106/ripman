@@ -35,6 +35,8 @@ assert.equal(new app.ClaimError("changed").code, "changed");
 TS
 node_modules/.bin/tsc --strict --typeRoots "$PWD/node_modules/@types" --types node --skipLibCheck --target es2022 --module nodenext "$tmp/consumer.ts" "$tmp/inspect.ts"
 node "$tmp/consumer.js"
+cp -R examples/devx "$tmp/devx"
+node "$tmp/devx/check.mjs"
 status=0
 out=$(node "$tmp/inspect.js" 2>&1) || status=$?
 test "$status" -eq 1

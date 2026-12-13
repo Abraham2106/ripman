@@ -266,14 +266,14 @@ export function App() {
         <section className="hero" id="top">
           <div>
             <p className="kicker">Cardano treasury · milestone receivables</p>
-            <h1>Get paid for the milestone <em>before</em> it lands.</h1>
+            <h1>Turn Cardano treasury milestones into <em>tradable claims.</em></h1>
             <p className="lede">
-              A treasury vendor contract pays out on a schedule. Ripman turns each of those payouts into a claim token you can sell today at a discount. The holder can collect after settlement, subject to the treasury’s oversight rules.
+              Ripman lets vendors sell future payouts and gives developers a TypeScript SDK to verify claim provenance, settlement and marketplace eligibility.
             </p>
             <div className="ctas">
-              <a className="btn primary" href="#console">Open the console <span className="arrow down">↓</span></a>
-              {NETWORK === "preprod" && <a className="btn" href="/preprod.html">Preprod evidence ↗</a>}
-              <a className="btn" href={SPEC} target="_blank" rel="noreferrer">Read the spec <span className="arrow out">↗</span></a>
+              {NETWORK === "preprod" && <a className="btn primary" href="/preprod.html">Explore a real transaction ↗</a>}
+              <a className="btn" href={REPO + "/blob/main/docs/DEVX.md"}>Build with the SDK ↗</a>
+              <a className="btn" href="#console">{NETWORK === "preprod" ? "Launch Preprod" : "Open the console"} ↓</a>
             </div>
           </div>
           <figure className="plate" data-inked={inked || undefined}>

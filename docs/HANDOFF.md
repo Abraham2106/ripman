@@ -3,7 +3,7 @@
 **Objetivo.** Dar al jurado una URL que permita verificar una operación completa de Ripman sin instalar nada, y a otro desarrollador los comandos para contrastarla con la cadena. Usamos solo tADA en Cardano Preprod, con una tesorería de demostración de acceso abierto.
 
 - [Aplicación pública](https://ripman.vercel.app/) · [Comprobantes sin wallet](https://ripman.vercel.app/preprod.html)
-- Rama de entrega `codex/preprod-release`. No se necesita cambiar la rama principal para revisar el trabajo.
+- [Recorrido del jurado](../JUDGE.md) · [Evidencia](EVIDENCE.md) · [Controles](../SECURITY.md)
 - [Operación y despliegue](LAUNCH.md) · [Guía para desarrolladores](DEVX.md) · [Pruebas locales](VERIFICATION.md)
 - [Manifiesto de los contratos](../deployments/preprod.json) · [Registro de la prueba pública](../deployments/preprod-run.json)
 
@@ -17,7 +17,7 @@
 | SDK | Procedencia Fund y neto de 99 tADA validados antes de cobrar. Se detectó una lectura inconsistente inmediatamente después de liquidar. |
 | Chromium headless | Pasaron dos simulaciones CIP-30 sobre el sitio público con consultas reales a Preprod. |
 | Wallet real | Lace en Chrome sobre Preprod. Conectó y abrió un adelanto con cuatro firmas desde una wallet recién fondeada. Ver abajo. |
-| GitHub | [Workflow de la entrega 8f95536](https://github.com/Abraham2106/ripman/actions/runs/49060795426). Se ejecuta en una rama independiente. |
+| GitHub | [CI del cambio de sincronización b985ac5](https://github.com/Abraham2106/ripman/actions/runs/49078328914). Comprobar también el SHA de entrega en [Actions](https://github.com/Abraham2106/ripman/actions). |
 
 ## Prueba con una wallet real (Lace)
 
@@ -37,6 +37,8 @@ El claim `f901e041008e7a56db695682a5a5d3b26cc3a10826f452a4ff238bae000001a26e05be
 ## Punto de partida para quien retoma
 
 **La operación ya se cerró. No ejecutar open, issue, trade, settle ni exit para comprobarla.** El token se quemó. Consultar el historial es suficiente. Un nuevo intento consumiría fondos de prueba y produciría otra operación.
+
+La tesorería tenía 90 tADA en la consulta del 13 de diciembre posterior a ambas pruebas. Verificar capacidad antes de una nueva operación.
 
 La dirección administradora ya estaba financiada. Se reutilizó el saldo existente en lugar de solicitar más fondos al faucet. Se crearon tres wallets distintas, con 35 tADA iniciales para el proveedor, 120 para el inversor y 20 para el keeper. La wallet del administrador financió estas tres. El despliegue existente ya tenía 200 tADA en la tesorería. Se verificaron seis transacciones y se reutilizaron los contratos.
 
@@ -111,7 +113,7 @@ JS
 
 ## Hacia dónde vamos
 
-1. **Validación de navegador.** Lace ya está validada con conexión y firmas reales (ver arriba). Falta Eternl. La página debería mostrar el paso en curso mientras espera cada confirmación ("paso 3 de 4"), porque hoy solo dice "Open advance…".
+1. **Validación de navegador.** Lace ya está validada con conexión y firmas reales (ver arriba). Falta Eternl. La interfaz muestra el paso, el estado y los comprobantes. La prueba real antecede esos cambios.
 2. **CI y entrega.** Verificar el resultado real de GitHub Actions en la rama de entrega. Revisar el guion del jurado con los enlaces de esta página. No confundir pruebas locales con CI remota.
 3. **Robustez del SDK.** Integrar la recuperación por etapa en la API pública y cubrir las lecturas inconsistentes tras la confirmación. No reintentar firmas automáticamente. Distinguir cobro con quema y entrega al titular.
 4. **Después del hackathon.** Completar Modify, pausa y reanudación reales, historiales largos y respaldos ambiguos. Solicitar revisión independiente antes de considerar fondos reales. El Playground queda para después de construir la plataforma.

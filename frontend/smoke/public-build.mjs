@@ -26,3 +26,16 @@ for(const path of readdirSync(dist,{recursive:true})){
 }
 assert(found,"Missing Preprod deployment");
 console.log("Public bundle contains Preprod and passed the private-value checks.");
+
+// The offline judge page must retain one explorer link per recorded receipt.
+const page = readFileSync(join(dist,"preprod.html"),"utf8");
+const run = manifest("preprod-run");
+const lace = readFileSync(join(root,"docs","HANDOFF.md"),"utf8").split("## Prueba con una wallet real")[1].split("## Punto de partida")[0];
+const links = [...page.matchAll(/href="https:\/\/preprod\.cardanoscan\.io\/transaction\/([a-f0-9]{64})"/g)].map(m=>m[1]);
+const signatures = [...lace.matchAll(/transaction\/([a-f0-9]{64})/g)].map(m=>m[1]);
+assert.equal(signatures.length,4);
+const laceUnit = lace.match(/[a-f0-9]{72}/)?.[0];
+assert(laceUnit && laceUnit !== run.unit && page.includes(laceUnit) && page.includes(run.unit));
+assert.deepEqual(links,[...Object.values(run.transactions),...signatures,...Object.values(manifest("preprod").txs)]);
+assert.equal(new Set(links).size,18);
+console.log("Verified both claim IDs and 18 distinct Preprod links.");
