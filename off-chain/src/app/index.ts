@@ -310,7 +310,17 @@ export class Ripman {
   async openAdvance(wallet: Wallet, payouts: Payout[], progress: (step: string) => void = () => {}): Promise<Advance> {
     const address = await wallet.getChangeAddress();
     const owner = deserializeAddress(address).pubKeyHash;
-    const utxos = await wallet.getUtxos();
+    let utxos = await wallet.getUtxos();
+    // A wallet fresh from a faucet holds one UTxO. The largest plain-ada one is
+    // kept for collateral, so split off a small output to issue the claims from.
+    const plain = utxos.filter((u) => u.output.amount.length === 1 && lovelaceOf(u) >= 2_000_000n);
+    if (plain.length === 1 && lovelaceOf(plain[0]!) >= 12_000_000n) {
+      progress("splitting off an ada output to issue the claims from");
+      const split = this.builder();
+      split.txOut(address, [{ unit: "lovelace", quantity: "5000000" }]).changeAddress(address).selectUtxosFrom(utxos);
+      await this.signSubmitWait(wallet, await split.complete());
+      utxos = await wallet.getUtxos();
+    }
     const seedUtxo = utxos.find((u) => u.output.amount.length === 1 && lovelaceOf(u) >= 2_000_000n && !this.isCollateral(u, utxos));
     if (!seedUtxo) throw new Error("the wallet needs one more plain-ada UTxO (2 ada or more) to issue claims from");
     const record: ReceivableRecord = { owner, seed: seedUtxo.input };
