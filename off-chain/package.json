@@ -1,7 +1,7 @@
 {
   "name": "ripman-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard bindings for ripman — importable as a library",
+  "description": "Ripman SDK: MeshJS builders and chain reads for milestone receivables, claim offers and the claim vault",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

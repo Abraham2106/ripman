@@ -94,5 +94,7 @@ demo:
 
 # The app in a browser at http://localhost:5173, on the network in .env
 # (preprod by default; the page asks for a Demeter key unless frontend/.env has one).
-frontend:
+# Builds the blueprint first: the off-chain library the page imports bundles
+# the validators from it, so a fresh clone works with this one command.
+frontend: build-on-chain
     @just -f frontend/Justfile dev

@@ -1,4 +1,4 @@
-# Off-chain component (MeshJS) — GiftCard
+# Off-chain component (MeshJS) — the Ripman SDK
 # Part of ripman
 #
 # @meshsdk/core is pinned exactly in package.json. Since 1.9.2, MeshWallet
