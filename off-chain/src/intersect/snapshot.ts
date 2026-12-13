@@ -12,6 +12,7 @@
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { deserializeDatum } from "@meshsdk/core";
 import { config as loadDotenv } from "dotenv";
@@ -156,7 +157,7 @@ async function main() {
   console.log(`Saved deployments/intersect-mainnet.json`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     console.error((e as Error).message);
     process.exit(1);
