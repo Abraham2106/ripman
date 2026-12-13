@@ -833,3 +833,6 @@ section > .evidence { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .pane td:has(.evidence[open]) { grid-column: 1 / -1; }
   .pane td .evidence[open] { max-width: none; padding: 6px 0 12px; }
 }
+
+.ticket a { display: inline-block; color: var(--pale); text-decoration: underline; margin-top: 6px; }
+.ticket p + p { margin-top: 5px; }

@@ -81,9 +81,9 @@ describe.skipIf(!canRun)("the Ripman app (devnet)", () => {
         { maturation: m2, lovelace: 60_000_000n },
         { maturation: now + 30 * 24 * 3600 * 1000, lovelace: 50_000_000n },
       ],
-      (s) => steps.push(s),
+      (_, index, total) => steps.push(index + "/" + total),
     );
-    expect(steps).toHaveLength(3);
+    expect(steps).toEqual(["1/3", "2/3", "3/3"]);
     expect(a.held).toBe(210_000_000n);
     expect(a.milestones.map((m) => m.state)).toEqual(["waiting", "waiting", "waiting"]);
     [claim1, claim2] = a.milestones.map((m) => m.claimUnit);

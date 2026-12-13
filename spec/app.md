@@ -104,3 +104,13 @@ If that output is spent before inclusion, the buyer must refresh and rebuild. Th
 inputs, outputs and indexed redeemer hashes without replaying scripts.
 Vendor and treasury paths are each bounded to 16 transactions. Receipt lookup checks up to four pages of 12 vault transactions, newest first.
 A repeated page stops the search. Missing history remains pending. Older or ambiguous histories can remain unavailable.
+
+## Submission progress and wallet synchronization
+
+An advance has three signed steps, or four when an initial ADA split is
+needed. A transaction hash means submitted. Indexer visibility is distinct
+from the wallet reporting its change. Once indexed, poll the wallet alone
+and recheck the provider after delayed synchronization before continuing.
+If the output disappears, return to waiting for confirmation. A timeout
+never triggers a new signature or automatic resubmission. Coin selection,
+collateral and seed discovery continue to use the wallet's UTxOs.
