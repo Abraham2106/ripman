@@ -64,7 +64,7 @@ function NeedWallet({ conn }: { conn?: Connected }) {
 
 type Row = { date: string; amount: string };
 
-export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: PaneProps & { say: (l: string) => void }) {
+export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps, onStep }: PaneProps & { say: (l: string) => void; onStep: (label: string, index: number, total: number) => void }) {
   const r = session.ripman;
   const [rows, setRows] = useState<Row[]>([{ date: "", amount: "" }]);
   const [prices, setPrices] = useState<Record<string, string>>({});
@@ -79,7 +79,7 @@ export function Vendor({ session, conn, snap, claims, busy, run, say, feeBps }: 
         if (!Number.isFinite(maturation)) throw new Error("Every milestone needs a date.");
         return { maturation, lovelace: toLovelace(row.amount) };
       });
-      const a = await r.openAdvance(conn!.wallet, payouts, (s) => say(s));
+      const a = await r.openAdvance(conn!.wallet, payouts, onStep);
       say(`advance opened: ${a.milestones.length} claims, ${ada(a.held)} held`);
     });
 

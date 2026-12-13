@@ -41,6 +41,9 @@ export function App() {
   // The feed's first read shows as it is; only what lands after it slides in.
   const firstSeen = useRef<Set<string>>(undefined);
   const [tab, setTab] = useState<Tab>("investor");
+  const [step, setStep] = useState("");
+  const [phase, setPhase] = useState<app.TxProgress>();
+  const [receipts, setReceipts] = useState<string[]>([]);
   const [busy, setBusy] = useState<string>();
   const [log, setLog] = useState<{ at: string; line: string }[]>([]);
   const [confirmed, setConfirmed] = useState<string>();
@@ -160,9 +163,25 @@ export function App() {
     return m;
   }, [snap]);
 
+  function onStep(label: string, index: number, total: number) {
+    say(label);
+    setStep(`Step ${index} of ${total} · ${label}`);
+    setPhase(undefined);
+  }
+
   /** Run one action: show progress, log the result, refresh. */
   async function run(label: string, f: () => Promise<string | void>) {
     setBusy(label);
+    setStep("");
+    setPhase(undefined);
+    const client = session?.ripman;
+    if (client && !SAMPLE) client.onTransaction = event => {
+      setPhase(event);
+      if (event.phase === "indexed") {
+        setConfirmed(event.hash);
+        setReceipts(previous => [event.hash, ...previous.filter(h => h !== event.hash)].slice(0, 8));
+      }
+    };
     setError(undefined);
     try {
       const hash = await f();
@@ -174,7 +193,7 @@ export function App() {
       });
     } catch (e) {
       // An empty wallet is the most common first-run failure; say so plainly.
-      const empty = !SAMPLE && conn && label !== "Connect wallet"
+      const empty = !(e instanceof Error && e.name === "SubmissionError") && !SAMPLE && conn && label !== "Connect wallet"
         && (await conn.wallet.getUtxos().then((u) => u.length === 0, () => false));
       if (empty) {
         setError(`${label}: This wallet has no test ada on ${NETWORK}. Fund it from the Cardano testnet faucet (choose ${NETWORK}), wait for it to arrive, then try again.`);
@@ -193,6 +212,7 @@ export function App() {
       setError(label + ": " + message);
       await latest.current().catch(() => setSnap(undefined));
     } finally {
+      if (client && !SAMPLE) client.onTransaction = undefined;
       setBusy(undefined);
     }
   }
@@ -382,10 +402,11 @@ export function App() {
                 {unavailable ? "Chain data unavailable. Check the provider and select Refresh to retry." : "Reading the chain…"}
               </p>}
 
-                  {session && confirmed && <p className="notice">Last confirmed transaction · {NETWORK === "preprod" || NETWORK === "preview"
-                    ? <a href={`https://${NETWORK}.cardanoscan.io/transaction/${confirmed}`} target="_blank" rel="noreferrer">{short(confirmed)}</a>
-                    : short(confirmed)}</p>}
-              {session && snap && tab === "vendor" && <Vendor {...pane} say={say} />}
+              {session && confirmed && <details className="notice">
+                <summary>Confirmed transactions · {short(confirmed)}</summary>
+                {receipts.map(hash => <p key={hash}><TxLink hash={hash} /></p>)}
+              </details>}
+              {session && snap && tab === "vendor" && <Vendor {...pane} say={say} onStep={onStep} />}
               {session && snap && tab === "investor" && <Investor {...pane} refreshOffers={refreshOffers} />}
               {session && snap && tab === "keeper" && <Keeper {...pane} />}
             </div>
@@ -426,7 +447,7 @@ export function App() {
         </div>
       </footer>
 
-      <Status busy={busy} error={session ? error : undefined} log={log} onDismiss={() => setError(undefined)} />
+      <Status phase={phase} step={step} busy={busy} error={session ? error : undefined} log={log} onDismiss={() => setError(undefined)} />
     </>
   );
 }
@@ -470,6 +491,20 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
+const phaseText = {
+  signature: "Review and sign in your wallet.",
+  submitting: "Signed. Sending to the network…",
+  submitted: "Submitted. Waiting for the chain to confirm…",
+  indexed: "Confirmed on chain. Waiting for wallet sync, which can take 2–3 minutes. Keep this tab open.",
+  synced: "Wallet synced. Updating the app…",
+};
+
+function TxLink({ hash }: { hash: string }) {
+  return NETWORK === "preprod" || NETWORK === "preview"
+    ? <a href={`https://${NETWORK}.cardanoscan.io/transaction/${hash}`} target="_blank" rel="noreferrer">Cardanoscan ↗ {short(hash)}</a>
+    : <span>{short(hash)}</span>;
+}
+
 type Ticket = { kind: "busy" | "error" | "done"; text: string };
 const KIND = { busy: "Working", error: "Refused", done: "Done" };
 
@@ -479,7 +514,7 @@ const KIND = { busy: "Working", error: "Refused", done: "Done" };
  * (it leaves on its own). It floats, so no row moves under the pointer when
  * an action starts or fails.
  */
-function Status({ busy, error, log, onDismiss }: { busy?: string; error?: string; log: { line: string }[]; onDismiss: () => void }) {
+function Status({ busy, error, log, onDismiss, phase, step }: { phase?: app.TxProgress; step: string; busy?: string; error?: string; log: { line: string }[]; onDismiss: () => void }) {
   const [recent, setRecent] = useState<string>();
   const latest = log[0]?.line;
   useEffect(() => {
@@ -490,7 +525,7 @@ function Status({ busy, error, log, onDismiss }: { busy?: string; error?: string
   }, [log, latest]);
 
   const now: Ticket | undefined = busy
-    ? { kind: "busy", text: `${busy}…` }
+    ? { kind: "busy", text: step || busy }
     : error
       ? { kind: "error", text: error }
       : recent
@@ -509,6 +544,8 @@ function Status({ busy, error, log, onDismiss }: { busy?: string; error?: string
           <div>
             <b>{KIND[shown.kind]}</b>
             <p>{shown.text}</p>
+            {busy && phase && <p>{phaseText[phase.phase]}</p>}
+            {busy && phase && "hash" in phase && <TxLink hash={phase.hash} />}
           </div>
           {shown.kind === "error" && <button className="quiet x" onClick={onDismiss} aria-label="Dismiss">✕</button>}
         </>

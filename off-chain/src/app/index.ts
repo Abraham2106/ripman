@@ -115,7 +115,18 @@ const inlineDatum = (u: UTxO): unknown => {
   catch { return undefined; }
 };
 
+export type TxProgress =
+  | { phase: "signature" | "submitting" }
+  | { phase: "submitted" | "indexed" | "synced"; hash: string };
+
 export class Ripman {
+  /** Optional UI observer for a single interactive session. */
+  onTransaction?: (event: TxProgress) => void;
+
+  private notify(event: TxProgress) {
+    try { this.onTransaction?.(event); } catch { /* A view must never interrupt a submission. */ }
+  }
+
   readonly claims = new Claims(this);
   readonly treasury: TreasuryScripts;
   readonly vault: Vault;
@@ -305,17 +316,19 @@ export class Ripman {
    * A vendor opens an advance: registers its receivable's guard, opens a
    * vendor contract with `payouts` from the demo treasury (FAKE: on mainnet,
    * Intersect's oversight funds the contract), and issues one claim per
-   * payout to itself. Three transactions, each signed by the wallet.
+   * payout to itself. Three signatures, plus one when a single output must be split.
    */
-  async openAdvance(wallet: Wallet, payouts: Payout[], progress: (step: string) => void = () => {}): Promise<Advance> {
+  async openAdvance(wallet: Wallet, payouts: Payout[], progress: (step: string, index: number, total: number) => void = () => {}): Promise<Advance> {
     const address = await wallet.getChangeAddress();
     const owner = deserializeAddress(address).pubKeyHash;
     let utxos = await wallet.getUtxos();
     // A wallet fresh from a faucet holds one UTxO. The largest plain-ada one is
     // kept for collateral, so split off a small output to issue the claims from.
     const plain = utxos.filter((u) => u.output.amount.length === 1 && lovelaceOf(u) >= 2_000_000n);
-    if (plain.length === 1 && lovelaceOf(plain[0]!) >= 12_000_000n) {
-      progress("splitting off an ada output to issue the claims from");
+    const splitNeeded = plain.length === 1 && lovelaceOf(plain[0]!) >= 12_000_000n;
+    const total = splitNeeded ? 4 : 3;
+    if (splitNeeded) {
+      progress("splitting off an ada output to issue the claims from", 1, total);
       const split = this.builder();
       split.txOut(address, [{ unit: "lovelace", quantity: "5000000" }]).changeAddress(address).selectUtxosFrom(utxos);
       await this.signSubmitWait(wallet, await split.complete());
@@ -327,12 +340,12 @@ export class Ripman {
     const receivable = this.receivable(record);
     const keepSeed = (u: UTxO) => !(u.input.txHash === seedUtxo.input.txHash && u.input.outputIndex === seedUtxo.input.outputIndex);
 
-    progress("registering the receivable");
+    progress("registering the receivable", total - 2, total);
     const guard = this.builder();
     registerGuard(guard, receivable, this.net.networkId);
     await this.complete(wallet, guard, keepSeed);
 
-    progress("opening the vendor contract");
+    progress("opening the vendor contract", total - 1, total);
     const registry = await this.registryUtxo();
     const treasuryUtxo = await this.treasuryUtxoFor(payouts);
     const now = await this.net.now();
@@ -346,7 +359,7 @@ export class Ripman {
     const fundHash = await this.complete(wallet, tb, keepSeed);
     const vendorUtxo = await this.outputAt(fundHash, this.treasury.vendorAddress(this.net.networkId));
 
-    progress("issuing the claims");
+    progress("issuing the claims", total, total);
     const seed = (await wallet.getUtxos()).find((u) => !keepSeed(u));
     if (!seed) throw new Error("the issue seed was spent before the claims were issued");
     const it = this.builder();
@@ -515,7 +528,12 @@ export class Ripman {
   }
 
   private async signSubmitWait(wallet: Wallet, unsigned: string): Promise<string> {
-    return submitOnce(wallet, this.net.provider, unsigned, hash => this.waitFor(hash, wallet));
+    this.notify({ phase: "signature" });
+    return submitOnce(wallet, this.net.provider, unsigned, async hash => {
+      this.notify({ phase: "submitted", hash });
+      await this.waitFor(hash, wallet);
+      this.notify({ phase: "synced", hash });
+    }, () => this.notify({ phase: "submitting" }));
   }
 
   /**
@@ -524,13 +542,27 @@ export class Ripman {
    */
   async waitFor(hash: string, wallet?: Wallet, timeoutMs = 300_000): Promise<void> {
     let indexed = false;
+    let recheck = false;
     for (const start = Date.now(); Date.now() - start < timeoutMs; await sleep(2_000)) {
       try {
-        if ((await this.net.provider.fetchUTxOs(hash)).length === 0) continue;
-        indexed = true;
-        if (!wallet || (await wallet.getUtxos()).some((u) => u.input.txHash === hash)) return;
+        if (!indexed) {
+          if (!(await this.net.provider.fetchUTxOs(hash)).length) continue;
+          indexed = true;
+          this.notify({ phase: "indexed", hash });
+        }
+        // Poll the wallet alone while it catches up. Recheck chain visibility
+        // before allowing the next signature after a delayed sync.
+        if (!wallet) return;
+        if ((await wallet.getUtxos()).some(u => u.input.txHash === hash)) {
+          if (!recheck || (await this.net.provider.fetchUTxOs(hash)).length) return;
+          indexed = false;
+          this.notify({ phase: "submitted", hash });
+          recheck = false;
+        } else {
+          recheck = true;
+        }
       } catch {
-        // Not indexed yet.
+        if (indexed) recheck = true;
       }
     }
     throw new SubmissionError(indexed ? "walletPending" : "confirmationPending", hash);

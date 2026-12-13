@@ -20,6 +20,7 @@ export async function submitOnce(
   provider: Pick<Provider, "submitTx">,
   unsigned: string,
   wait: (hash: string) => Promise<void>,
+  onSigned?: () => void,
 ): Promise<string> {
   let signed: string;
   try {
@@ -27,6 +28,7 @@ export async function submitOnce(
   } catch {
     throw new SubmissionError("signatureFailed");
   }
+  onSigned?.();
   let hash: string;
   try {
     hash = await provider.submitTx(signed);

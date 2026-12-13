@@ -99,3 +99,19 @@ JS
 2. **CI y entrega.** Verificar el resultado real de GitHub Actions en la rama de entrega. Revisar el guion del jurado con los enlaces de esta página. No confundir pruebas locales con CI remota.
 3. **Robustez del SDK.** Integrar la recuperación por etapa en la API pública y cubrir las lecturas inconsistentes tras la confirmación. No reintentar firmas automáticamente. Distinguir cobro con quema y entrega al titular.
 4. **Después del hackathon.** Completar Modify, pausa y reanudación reales, historiales largos y respaldos ambiguos. Solicitar revisión independiente antes de considerar fondos reales. El Playground queda para después de construir la plataforma.
+
+### Espera de Lace al abrir un adelanto
+
+La prueba real de cuatro firmas tardó unos 12 minutos. La estimación de
+8 minutos de sincronización procede de observar los intervalos entre bloques
+y avisos. No equivale a una medición interna de Lace. La interfaz ahora
+distingue envío, confirmación y sincronización. Se evitan lecturas repetidas
+del indexador durante el retraso, sin adelantar la siguiente firma.
+
+Antes de activar selección de entradas desde el proveedor, probar en Lace
+real una entrada recién confirmada que todavía no aparezca en CIP-30.
+Comprobar la firma requerida y la aceptación por la red, incluyendo wallets
+con varias direcciones, cambio, colateral y semilla reservada. Si no hay
+evidencia antes de las 09:00 de Costa Rica, diferir esa optimización.
+Objetivo por validar: dos minutos más tiempo humano de firma. El formulario
+debe usar el último SHA de main, después de CI y aprobación de merge.
