@@ -39,3 +39,12 @@ assert(laceUnit && laceUnit !== run.unit && page.includes(laceUnit) && page.incl
 assert.deepEqual(links,[...Object.values(run.transactions),...signatures,...Object.values(manifest("preprod").txs)]);
 assert.equal(new Set(links).size,18);
 console.log("Verified both claim IDs and 18 distinct Preprod links.");
+
+// The public balance panel must use the same Preprod treasury as the SDK.
+const { rewrites } = JSON.parse(readFileSync(join(dist, "vercel.json"), "utf8"));
+const address = manifest("preprod").scripts.treasury.treasuryAddress;
+assert.deepEqual(rewrites, [
+  { source: "/ledger/tip", destination: "https://preprod.koios.rest/api/v1/tip" },
+  { source: "/ledger/treasury", destination: "https://preprod.koios.rest/api/v1/address_utxos?_addresses=%7B" + address + "%7D&select=address,value" },
+]);
+console.log("Koios display routes match the Preprod deployment.");

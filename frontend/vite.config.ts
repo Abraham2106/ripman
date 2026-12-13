@@ -1,3 +1,4 @@
+import { rewrites } from "./public/vercel.json" with { type: "json" };
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +28,16 @@ export default defineConfig(({ mode, command }) => {
       // Node built-ins that Mesh's dependencies load in the browser (src/shims).
       alias: { events: shim("events"), stream: shim("stream") },
     },
-    server: { fs: { allow: [".."] } },
+    server: {
+      fs: { allow: [".."] },
+      proxy: Object.fromEntries(rewrites.map(({ source, destination }) => {
+        const endpoint = new URL(destination);
+        return ["^" + source + "$", {
+          target: endpoint.origin, changeOrigin: true,
+          rewrite: () => endpoint.pathname + endpoint.search,
+        }];
+      })),
+    },
     // Mesh and its Cardano libraries make a large bundle; that is expected.
     build: { chunkSizeWarningLimit: 4096 },
   };
