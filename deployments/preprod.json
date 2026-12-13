@@ -1,0 +1,73 @@
+{
+  "network": "preprod",
+  "deployer": "addr_test1qq6v8laj9gzf039gu9ysw3u2ch5hxv7v52mr2mdelfgk68xxvrfm4zcv2c70zdct49l4jgpeyfamc8h7uzw9257emnsq6sh4vs",
+  "config": {
+    "cap": "150000000",
+    "window": 3600000,
+    "applyDelay": 60000,
+    "proposeTtl": 120000,
+    "treasuryLovelace": "200000000",
+    "feeBps": 100
+  },
+  "seeds": {
+    "settings": {
+      "outputIndex": 0,
+      "txHash": "ea33f64492b3e796da5a109b9f1b1bffb69ee5ec32edefa3aadfe0cfc5ed036c"
+    },
+    "meter": {
+      "outputIndex": 1,
+      "txHash": "6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2"
+    },
+    "treasury": {
+      "outputIndex": 1,
+      "txHash": "e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87"
+    }
+  },
+  "txs": {
+    "launch": "6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2",
+    "meter": "f1f0de2465ec47752ec3d0a695352297fe7f71763f9b07055bedd8f49b910a90",
+    "register": "1408838b1e4d1973d6a9e59263ec2361de70217c7c99030ebea5902facc81dbd",
+    "propose": "35a170b7afc84952c245fd4479cb73f4e13b63090b6e3e4b8255dcfb59dbe482",
+    "apply": "e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87",
+    "treasury": "872810ce5809dd8beba5005e87625322fcb5e1aad31328985c9026d60d43ff94"
+  },
+  "scripts": {
+    "settings": {
+      "policyId": "b107ccd112c7489590f4b2b2dcb0734df260788c68ec802d01563f39",
+      "address": "addr_test1wzcs0nx3ztr539vs7jet9h9swdxlycrc335weqpdq9tr7wgth2gj5"
+    },
+    "claimVault": {
+      "scriptHash": "bb2c862fb6082299dba0f82397bf95e92141e25d8506df5174ed6494",
+      "address": "addr_test1wzajep30kcyz9xwm5ruz89aljh5jzs0ztkzsdh63wnkkf9qgamn57"
+    },
+    "vaultMeter": {
+      "policyId": "07ece88a91be55072361ae96ee0a634c3f2933d524661e922c74c8aa",
+      "unit": "07ece88a91be55072361ae96ee0a634c3f2933d524661e922c74c8aa6d65746572"
+    },
+    "vaultDelivery": {
+      "scriptHash": "8fa7bbe8f6f0062e6d1e44cf40ea7203d875370b066176f2af962843",
+      "rewardAddress": "stake_test17z860wlg7mcqvtndrezv7s82wgpasafhpvrxzahj47tzssc3vzhee"
+    },
+    "claimOffer": {
+      "scriptHash": "6fab4460e5d2eb1ef83c3cb36965a2fb7a794a6df42bcc5e641fd7da",
+      "address": "addr_test1wph6k3rquhfwk8hc8s7tx6t95tah5722dh6zhnz7vs0a0ksr646jx"
+    },
+    "treasury": {
+      "registryPolicy": "ca08a324b21e9ddd13d1bceb0929cbdb3ed1f8a40920fca3ce21f7e1",
+      "registryAddress": "addr_test1wr9q3geykg0fmhgn6x7wkzffe0dna50c5syjpl9recsl0cgle0dhu",
+      "treasuryHash": "f5343eb020b6a33f6448e501cb5fa9ec50c7bd09be36e01f7222a744",
+      "treasuryAddress": "addr_test1xr6ng04syzm2x0myfrjsrj6l48k9p3aapxlrdcqlwg32w384xsltqg9k5vlkgj89q894l20v2rrm6zd7xmsp7u3z5azqp2vvpw",
+      "vendorHash": "684ca60391fb99c6d75623838ee735e5c7e4e12ab04f109385f6c336",
+      "vendorAddress": "addr_test1xp5yefsrj8aen3kh2c3c8rh8xhju0e8p92cy7yynshmvxdngfjnq8y0mn8rdw43rsw8wwd09cljwz24sfugf8p0kcvmq7z7syw"
+    }
+  },
+  "nextApply": 1797120516000,
+  "treasury": {
+    "expiration": 1828656577000,
+    "payoutUpperbound": 1828656577000
+  },
+  "fee": {
+    "address": "addr_test1qq6v8laj9gzf039gu9ysw3u2ch5hxv7v52mr2mdelfgk68xxvrfm4zcv2c70zdct49l4jgpeyfamc8h7uzw9257emnsq6sh4vs",
+    "bps": 100
+  }
+}
