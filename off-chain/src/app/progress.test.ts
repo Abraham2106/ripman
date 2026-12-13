@@ -54,6 +54,39 @@ describe("Lace synchronization", () => {
     await result;
   });
 
+  it.each(["wallet", "provider", "recheck", "submission"])("bounds a stalled %s without repeating the send", async stage => {
+    const { app, wallet, getUtxos, fetchUTxOs, submitTx, events } = setup();
+    const stalled = () => new Promise<never>(() => {});
+    getUtxos.mockResolvedValue([output]);
+    if (stage === "wallet") getUtxos.mockImplementation(stalled);
+    if (stage === "provider") fetchUTxOs.mockImplementation(stalled);
+    if (stage === "recheck") fetchUTxOs.mockResolvedValueOnce([output]).mockImplementation(stalled);
+    if (stage === "submission") submitTx.mockImplementation(stalled);
+    const code = stage === "submission" ? "submissionUnknown" : stage === "wallet" ? "walletPending" : "confirmationPending";
+    const result = expect(app["signSubmitWait"](wallet, "unsigned")).rejects.toMatchObject({ code });
+    await vi.advanceTimersByTimeAsync(301_000);
+    await result;
+    expect(wallet.signTx).toHaveBeenCalledTimes(1);
+    expect(submitTx).toHaveBeenCalledTimes(1);
+    expect(events.map(e => e.phase)).not.toContain("synced");
+    if (stage === "recheck") expect(events.at(-1)?.phase).toBe("submitted");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("waits for agreement on the exact output and recovers without resubmission", async () => {
+    const { app, wallet, getUtxos, fetchUTxOs, submitTx, events } = setup();
+    getUtxos.mockResolvedValue([output]);
+    fetchUTxOs.mockResolvedValueOnce([{input:{txHash:"cd".repeat(32),outputIndex:0}}])
+      .mockResolvedValueOnce([output]).mockResolvedValueOnce([{input:{txHash:hash,outputIndex:1}}]);
+    const pending = app["signSubmitWait"](wallet, "unsigned");
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(events.map(e => e.phase)).toEqual(["signature","submitting","submitted","indexed","submitted"]);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toBe(hash);
+    expect(submitTx).toHaveBeenCalledTimes(1);
+    expect(events.at(-1)?.phase).toBe("synced");
+  });
+
   it("reports four steps before requesting a split signature", async () => {
     const {app, wallet} = setup();
     const {pubKeyAddress, serializeAddressObj} = await import("@meshsdk/core");

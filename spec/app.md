@@ -110,7 +110,11 @@ A repeated page stops the search. Missing history remains pending. Older or ambi
 An advance has three signed steps, or four when an initial ADA split is
 needed. A transaction hash means submitted. Indexer visibility is distinct
 from the wallet reporting its change. Once indexed, poll the wallet alone
-and recheck the provider after delayed synchronization before continuing.
+and always recheck the provider before continuing. Require a shared output
+reference (transaction hash and output index). A failed recheck retracts
+the receipt. The five-minute confirmation budget includes stalled reads.
+A submission RPC exceeding 60 seconds has unknown status. Its request may
+still complete, so check wallet activity before any manual retry.
 If the output disappears, return to waiting for confirmation. A timeout
 never triggers a new signature or automatic resubmission. Coin selection,
 collateral and seed discovery continue to use the wallet's UTxOs.

@@ -14,6 +14,18 @@ export class SubmissionError extends Error {
   }
 }
 
+/** Stop awaiting a stalled RPC. The underlying request may still complete. */
+export async function within<T>(request: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([request, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("RPC deadline")), ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** One signature and one submission at most. Never attach keyed provider errors. */
 export async function submitOnce(
   wallet: Pick<Wallet, "signTx">,
@@ -31,8 +43,8 @@ export async function submitOnce(
   onSigned?.();
   let hash: string;
   try {
-    hash = await provider.submitTx(signed);
-    if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error();
+    hash = await within(provider.submitTx(signed), 60_000);
+    if (typeof hash !== "string" || !/^[0-9a-f]{64}$/i.test(hash)) throw new Error();
   } catch {
     throw new SubmissionError("submissionUnknown");
   }

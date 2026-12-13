@@ -46,7 +46,8 @@ export function App() {
   const [receipts, setReceipts] = useState<string[]>([]);
   const [busy, setBusy] = useState<string>();
   const [log, setLog] = useState<{ at: string; line: string }[]>([]);
-  const [confirmed, setConfirmed] = useState<string>();
+  const confirmed = receipts[0];
+  const running = useRef(false);
   const [error, setError] = useState<string>();
   const [unavailable, setUnavailable] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -171,6 +172,8 @@ export function App() {
 
   /** Run one action: show progress, log the result, refresh. */
   async function run(label: string, f: () => Promise<string | void>) {
+    if (running.current) return;
+    running.current = true;
     setBusy(label);
     setStep("");
     setPhase(undefined);
@@ -178,14 +181,14 @@ export function App() {
     if (client && !SAMPLE) client.onTransaction = event => {
       setPhase(event);
       if (event.phase === "indexed") {
-        setConfirmed(event.hash);
         setReceipts(previous => [event.hash, ...previous.filter(h => h !== event.hash)].slice(0, 8));
+      } else if (event.phase === "submitted") {
+        setReceipts(previous => previous.filter(h => h !== event.hash));
       }
     };
     setError(undefined);
     try {
       const hash = await f();
-      if (hash) setConfirmed(hash);
       say(`${label}: done${hash ? ` (tx ${hash.slice(0, 16)}…)` : ""}`);
       await latest.current().catch(() => {
         setSnap(undefined);
@@ -210,8 +213,10 @@ export function App() {
         : label === "Connect wallet" ? "Check wallet permissions and the selected network."
         : "Could not confirm the action. Check wallet activity before retrying.";
       setError(label + ": " + message);
-      await latest.current().catch(() => setSnap(undefined));
+      // Surface the error even when the same provider also stalls during refresh.
+      void latest.current().catch(() => {});
     } finally {
+      running.current = false;
       if (client && !SAMPLE) client.onTransaction = undefined;
       setBusy(undefined);
     }
@@ -506,7 +511,7 @@ function TxLink({ hash }: { hash: string }) {
 }
 
 type Ticket = { kind: "busy" | "error" | "done"; text: string };
-const KIND = { busy: "Working", error: "Refused", done: "Done" };
+const KIND = { busy: "Working", error: "Check status", done: "Done" };
 
 /**
  * One ticket, bottom right, for whatever the console is doing: working, a
