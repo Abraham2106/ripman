@@ -198,7 +198,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
   font-family: var(--sans);
   font-stretch: 125%;
   font-weight: 280;
-  font-size: clamp(46px, 6.6vw, 96px);
+  font-size: clamp(38px, 5.1vw, 76px);
   line-height: 0.96;
   letter-spacing: -0.045em;
   margin: 0;
@@ -206,6 +206,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 }
 .hero h1 em { font-style: italic; font-weight: 520; font-stretch: 100%; color: var(--cobalt); }
 .hero .lede { font-size: 19px; line-height: 1.45; max-width: 31em; margin: 30px 0 34px; color: var(--body); text-wrap: pretty; }
+.ctas .btn { padding-inline: 13px; font-size: 14px; }
 .ctas { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 72px; }
 
 /* The plate: a sand block the print stands in and breaks out of. */

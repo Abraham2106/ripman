@@ -1,11 +1,18 @@
-# ripman
+# Ripman
 
-Ripman is a receivables protocol for Cardano treasury payouts. A vendor paid
-by a treasury contract on a milestone schedule can sell each future payout as
-a claim token today, at a discount. An investor buys the claim, and whoever
-holds it after settlement can collect the ada. Treasury oversight can pause or reclaim unpaid funds under the contract rules. Ripman builds on the
-Intersect / SundaeSwap treasury contracts as published, without modifying
-them.
+**Turn Cardano treasury milestones into tradable claims.**
+
+Ripman lets vendors sell future payouts and gives developers a TypeScript SDK to verify claim provenance, settlement and marketplace eligibility.
+
+[Explore a real transaction](https://ripman.vercel.app/preprod.html) · [Build with the SDK](docs/DEVX.md) · [Launch Preprod](https://ripman.vercel.app/#console)
+
+## Judge Ripman in 90 seconds
+
+[Start the walkthrough](JUDGE.md) or [open the six-slide pitch](docs/pitch.pdf). The historical record works without an API key or extension. A vendor sold a 100 tADA milestone for 94. The keeper settled 99 into the vault and 1 as a platform fee. The buyer then collected and burned the claim. [Compare the eight transactions and a separate four-signature Lace run](docs/EVIDENCE.md).
+
+The Preprod demo uses an open test treasury and unmodified Intersect / SundaeSwap treasury contracts. Oversight can pause or reclaim unpaid funds. The live console accepts your external provider key. Signing requires a Preprod wallet.
+
+[Architecture](docs/ARCHITECTURE.md) · [Security matrix](SECURITY.md) · [Verification](docs/VERIFICATION.md) · [CI](https://github.com/Abraham2106/ripman/actions) · [Operator handoff](docs/HANDOFF.md)
 
 It is a set of reusable pieces:
 - **Validators** (Aiken, built with ContractsLibrary). They are listed below.
@@ -134,8 +141,7 @@ network.
 
 ## Deployments
 
-The steps left before the demo (provider keys on the hosted page, preprod,
-the mainnet panel) are in [`docs/LAUNCH.md`](docs/LAUNCH.md).
+See [deployment instructions](docs/LAUNCH.md) and [public receipts](docs/EVIDENCE.md).
 
 `just deploy preprod` deploys the shared scripts and writes
 `deployments/preprod.json`; the table below is rendered from that file.

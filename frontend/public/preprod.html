@@ -1,25 +1,188 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ripman · Preprod evidence</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ripman · A claim from funding to collection</title>
 <style>
-body{background:#f9f8f4;color:#14203a;font:17px/1.5 system-ui;margin:0 auto;max-width:990px;padding:4vw}h1{font-size:clamp(38px,6vw,74px);letter-spacing:-.055em;line-height:1.06;margin:.7em 0 .4em}h2{margin-top:2em;letter-spacing:-.03em}p{max-width:70ch}a{color:#1545c7;text-decoration:none}a:hover{text-decoration:underline}header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:1em}section a{display:grid;grid-template-columns:14em 1fr 1em;gap:12px;border-top:1px solid #cad1db;padding:15px 0;align-items:center}code{font-size:13px;overflow-wrap:anywhere}aside{padding:15px;background:#e8edff;color:#143687}small{font:13px monospace;text-transform:uppercase}@media(max-width:850px){section a{display:block}code{display:block;margin:.5em 0}}
-</style><header><a href="/">← Ripman</a><small>Cardano / Preprod</small></header>
-<h1>From funding to collection</h1>
-<p>One milestone, four test wallets. Follow each transaction on Cardanoscan without connecting a wallet. This run used MeshJS on Cardano Preprod with test funds and an open demo treasury.</p>
-<aside><strong>100 tADA</strong> face value · <strong>94 tADA</strong> sale price · <strong>99 tADA</strong> settled after the 1 tADA platform fee.</aside>
-<p>The investor received 98.427343 tADA on collection after the exit network fee. The earlier purchase had its own network fee. The claim was burned and its supply reached zero.</p>
-<small>Claim unit</small><code style="display:block">eff7ba03ef9e5dd399fccdbf3d6bf9864c4b99cf621949f7751dab52000001a26d630298</code>
-<h2>Transaction record</h2><section><a href="https://preprod.cardanoscan.io/transaction/352c08a9f2f5e79e72e9f379cdba39f0e3810f94f03cae1827e87721e23767c2" rel="noreferrer" target="_blank"><span>01 &nbsp; Fund test wallets</span><code>352c08a9f2f5e79e72e9f379cdba39f0e3810f94f03cae1827e87721e23767c2</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/abec15f5a667cd45d2d95f78355725bcdede08eb85f1f53768b2b8bc86598602" rel="noreferrer" target="_blank"><span>02 &nbsp; Register the guard</span><code>abec15f5a667cd45d2d95f78355725bcdede08eb85f1f53768b2b8bc86598602</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/c6078767e9b194f6dc48501e8664e5d27fc679c905f22527b5faab1e7ed7516b" rel="noreferrer" target="_blank"><span>03 &nbsp; Fund the milestone</span><code>c6078767e9b194f6dc48501e8664e5d27fc679c905f22527b5faab1e7ed7516b</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/ca1aab58e7c25cf2106e218050498e4aa01b600d22dcce4b868bacde4f076267" rel="noreferrer" target="_blank"><span>04 &nbsp; Issue the claim</span><code>ca1aab58e7c25cf2106e218050498e4aa01b600d22dcce4b868bacde4f076267</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/1fcc3f7c91b8f16b834a2d050116ec53ce93337a689c7c0457750e2457f891d5" rel="noreferrer" target="_blank"><span>05 &nbsp; List for 94 tADA</span><code>1fcc3f7c91b8f16b834a2d050116ec53ce93337a689c7c0457750e2457f891d5</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/89b10a53ab6e8ccbf5a9f95a3da0afca2708a80a3d09149ff47ce9002bb1f28e" rel="noreferrer" target="_blank"><span>06 &nbsp; Buy the claim</span><code>89b10a53ab6e8ccbf5a9f95a3da0afca2708a80a3d09149ff47ce9002bb1f28e</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/ec821a387c32d18805e5b8e981b260fd5ffa1b1f27fdb95ac0697281dc818ce1" rel="noreferrer" target="_blank"><span>07 &nbsp; Settle into the vault</span><code>ec821a387c32d18805e5b8e981b260fd5ffa1b1f27fdb95ac0697281dc818ce1</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/67ee6f34cf4bba4f80b2d62e2fb16161b1fdaab27796778c0b69aa1af00a6ab0" rel="noreferrer" target="_blank"><span>08 &nbsp; Collect and burn</span><code>67ee6f34cf4bba4f80b2d62e2fb16161b1fdaab27796778c0b69aa1af00a6ab0</code> ↗</a></section>
-<h2>Deployment</h2><section><a href="https://preprod.cardanoscan.io/transaction/6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2" rel="noreferrer" target="_blank"><span>01 &nbsp; launch</span><code>6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/f1f0de2465ec47752ec3d0a695352297fe7f71763f9b07055bedd8f49b910a90" rel="noreferrer" target="_blank"><span>02 &nbsp; meter</span><code>f1f0de2465ec47752ec3d0a695352297fe7f71763f9b07055bedd8f49b910a90</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/1408838b1e4d1973d6a9e59263ec2361de70217c7c99030ebea5902facc81dbd" rel="noreferrer" target="_blank"><span>03 &nbsp; register</span><code>1408838b1e4d1973d6a9e59263ec2361de70217c7c99030ebea5902facc81dbd</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/35a170b7afc84952c245fd4479cb73f4e13b63090b6e3e4b8255dcfb59dbe482" rel="noreferrer" target="_blank"><span>04 &nbsp; propose</span><code>35a170b7afc84952c245fd4479cb73f4e13b63090b6e3e4b8255dcfb59dbe482</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87" rel="noreferrer" target="_blank"><span>05 &nbsp; apply</span><code>e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87</code> ↗</a>
-<a href="https://preprod.cardanoscan.io/transaction/872810ce5809dd8beba5005e87625322fcb5e1aad31328985c9026d60d43ff94" rel="noreferrer" target="_blank"><span>06 &nbsp; treasury</span><code>872810ce5809dd8beba5005e87625322fcb5e1aad31328985c9026d60d43ff94</code> ↗</a></section>
-<h2>Reproduce the checks</h2><p>From a built checkout with a Preprod provider configured, run <code>node off-chain/scripts/live-preprod.mjs flow</code>. The command checks the recorded transactions without signing.</p>
-<p><a href="/#console">Open the Preprod console →</a></p></html>
+*{box-sizing:border-box}
+body{margin:0;background:#eeede8;color:#0b1230;font:16px/1.48 Arial,sans-serif}
+main{width:min(1180px,92%);margin:auto;padding-bottom:4rem}
+a{color:#2236d1;text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+header,nav,.numbers,.head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #0b1230}
+header > a{font:bold 26px Georgia;color:inherit;text-decoration:none}
+nav{font-size:14px}
+small,.tag,.amount,code,.n{font:13px/1.5 Consolas,monospace}
+small,.tag{letter-spacing:.07em;text-transform:uppercase}
+.tag{color:#2236d1;margin:30px 0 10px}
+h1,h2,h3,p{margin:0}
+h1,h2{letter-spacing:-.05em;line-height:1.07}
+h1{font-size:clamp(38px,5vw,68px)}
+h2{font-size:clamp(28px,3vw,40px)}
+p{max-width:74ch;margin:12px 0}
+.grid{display:grid;grid-template-columns:37% minmax(0,1fr);gap:4%;margin:28px 0 40px}
+aside{background:#0b1230;color:white;padding:clamp(20px,3vw,40px);align-self:start}
+aside small{color:#bac6ff}
+aside strong{font:normal clamp(44px,5.6vw,78px)/1.2 Georgia;display:block}
+aside p{color:#dce1fa}
+.numbers{border-top:1px solid #465072;padding:16px 0}
+.numbers b{font-size:21px}
+aside a{color:white}
+.head{margin-bottom:14px}
+.head span{font-size:14px;color:#555b73}
+details{border-top:1px solid #b5b6bf}
+details:last-child{border-bottom:1px solid #b5b6bf}
+summary{list-style:none;display:grid;grid-template-columns:26px 1fr auto 18px;align-items:center;gap:10px;padding:14px 10px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font-size:20px;text-align:center}
+details[open] summary:after{content:'−'}
+summary:hover,details[open]{background:#fafaf8}
+details[open] summary{color:#2236d1}
+.n{color:#59617b}
+.amount{font-size:15px}
+.body{padding:0 22px 18px 46px;font-size:15px}
+.body p{margin:0 0 10px}
+.body a,code{overflow-wrap:anywhere}
+.body a{display:block}
+code{display:block;letter-spacing:0;text-transform:none}
+section{padding:28px 0;border-top:1px solid #0b1230}
+section .tag{margin-top:0}
+.unit{background:#e1e3ea;padding:12px;margin:14px 0}
+.unit code{margin-top:4px}
+#lace .grid{margin-bottom:4px}
+#lace img{width:150px;display:block;margin:auto}
+#deployment a{display:block;margin:10px 0}
+@media(max-width:780px){.grid{grid-template-columns:1fr;gap:22px;margin:20px 0}header,nav{gap:10px}nav{width:100%}summary{padding:12px 4px;gap:6px;grid-template-columns:22px 1fr auto 15px;font-size:15px}.body{padding:0 12px 16px}.amount{font-size:13px}.numbers{padding:10px 0}.numbers b{font-size:17px}#lace img{display:none}aside p{font-size:15px}}
+@media print{details .body{display:block}details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/">← Ripman</a><nav><a href="#sdk">SDK result</a><a href="#lace">Lace run</a><a href="#deployment">Contracts</a><a href="/#console">Live console ↗</a></nav></header>
+<p class="tag">Cardano Preprod · Historical record · 13 Dec 2026 UTC</p>
+<h1>From treasury funding to claim burn</h1>
+<p>One vendor sold a future payment to an investor. Follow the claim through eight transactions with test funds. No wallet or API key required.</p>
+<div class="grid">
+<aside>
+<small>Demo treasury</small>
+<strong>100 tADA</strong>
+<p>Face value of one milestone</p>
+<div class="numbers"><span>↓ Claim issued</span><b>1 token</b></div>
+<div class="numbers"><span>↓ Marketplace sale</span><b>94 tADA</b></div>
+<div class="numbers"><span>↓ Settlement</span><b>99 vault + 1 fee</b></div>
+<div class="numbers"><span>↓ Claim burned</span><b>0 left</b></div>
+<p>The investor collected <b>98.427343 tADA</b> after the exit fee. The purchase had its own network fee.</p>
+<a href="#step-8">See the burn ↓</a>
+</aside>
+<div>
+<div class="head"><h2>Transaction log</h2><span>Select a step to inspect it</span></div>
+<details id="step-1" >
+  <summary><span class="n">01</span><b>Fund the wallets</b><span class="amount">35 / 120 / 20</span></summary>
+  <div class="body"><p><b>Administrator</b> · The administrator distributes 35 tADA to the vendor, 120 to the investor and 20 to the keeper. These funds cover separate roles.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/352c08a9f2f5e79e72e9f379cdba39f0e3810f94f03cae1827e87721e23767c2" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522819<code>352c08a9f2f5e79e72e9f379cdba39f0e3810f94f03cae1827e87721e23767c2</code></a></div>
+</details>
+<details id="step-2" >
+  <summary><span class="n">02</span><b>Register the guard</b><span class="amount">1 guard</span></summary>
+  <div class="body"><p><b>Vendor</b> · The vendor registers the script that controls the receivable before requesting a treasury payout.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/abec15f5a667cd45d2d95f78355725bcdede08eb85f1f53768b2b8bc86598602" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522824<code>abec15f5a667cd45d2d95f78355725bcdede08eb85f1f53768b2b8bc86598602</code></a></div>
+</details>
+<details id="step-3" open>
+  <summary><span class="n">03</span><b>Fund the milestone</b><span class="amount">100 tADA</span></summary>
+  <div class="body"><p><b>Demo treasury</b> · Follow the treasury input to the vendor contract. This Fund transaction anchors the claim’s provenance. Oversight can still pause or reclaim unpaid funds.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/c6078767e9b194f6dc48501e8664e5d27fc679c905f22527b5faab1e7ed7516b" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522825<code>c6078767e9b194f6dc48501e8664e5d27fc679c905f22527b5faab1e7ed7516b</code></a></div>
+</details>
+<details id="step-4" >
+  <summary><span class="n">04</span><b>Issue the claim</b><span class="amount">+1 token</span></summary>
+  <div class="body"><p><b>Vendor</b> · The vendor mints one claim. Match the mint policy and the maturity encoded in the token name to the claim unit below.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/ca1aab58e7c25cf2106e218050498e4aa01b600d22dcce4b868bacde4f076267" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522828<code>ca1aab58e7c25cf2106e218050498e4aa01b600d22dcce4b868bacde4f076267</code></a></div>
+</details>
+<details id="step-5" >
+  <summary><span class="n">05</span><b>List the claim</b><span class="amount">94 tADA</span></summary>
+  <div class="body"><p><b>Vendor</b> · The vendor locks the token in the offer script and sets an asking price of 94 tADA.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/1fcc3f7c91b8f16b834a2d050116ec53ce93337a689c7c0457750e2457f891d5" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522830<code>1fcc3f7c91b8f16b834a2d050116ec53ce93337a689c7c0457750e2457f891d5</code></a></div>
+</details>
+<details id="step-6" >
+  <summary><span class="n">06</span><b>Buy the claim</b><span class="amount">94 tADA</span></summary>
+  <div class="body"><p><b>Investor</b> · The investor spends the offer, pays the vendor and receives the token. The network charges an additional 0.223076 tADA.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/89b10a53ab6e8ccbf5a9f95a3da0afca2708a80a3d09149ff47ce9002bb1f28e" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522831<code>89b10a53ab6e8ccbf5a9f95a3da0afca2708a80a3d09149ff47ce9002bb1f28e</code></a></div>
+</details>
+<details id="step-7" >
+  <summary><span class="n">07</span><b>Settle the payout</b><span class="amount">99 + 1 tADA</span></summary>
+  <div class="body"><p><b>Keeper</b> · Output 0 holds 99 tADA in the vault. A separate output pays the 1 tADA platform fee. The investor still holds the claim.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/ec821a387c32d18805e5b8e981b260fd5ffa1b1f27fdb95ac0697281dc818ce1" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522835<code>ec821a387c32d18805e5b8e981b260fd5ffa1b1f27fdb95ac0697281dc818ce1</code></a></div>
+</details>
+<details id="step-8" >
+  <summary><span class="n">08</span><b>Collect and burn</b><span class="amount">0 remaining</span></summary>
+  <div class="body"><p><b>Investor</b> · The investor spends settlement output 0 and burns the claim. The wallet gains 98.427343 tADA after the 0.572657 tADA exit fee. Final token supply is zero.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/67ee6f34cf4bba4f80b2d62e2fb16161b1fdaab27796778c0b69aa1af00a6ab0" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5522845<code>67ee6f34cf4bba4f80b2d62e2fb16161b1fdaab27796778c0b69aa1af00a6ab0</code></a></div>
+</details>
+</div>
+</div>
+<section id="sdk">
+<p class="tag">SDK result · Recorded before collection</p>
+<h2>How the SDK traced this claim</h2>
+<p>The first read after settlement returned <b>unverified</b>. The app blocked the action. A fresh session traced the payout to <b>indexed-fund</b> and reported <b>settled</b> with 99 tADA in the vault. The investor then burned the token. This claim is no longer redeemable.</p>
+<div class="unit">Collected claim unit<code>eff7ba03ef9e5dd399fccdbf3d6bf9864c4b99cf621949f7751dab52000001a26d630298</code></div>
+<a href="https://github.com/Abraham2106/ripman/blob/main/docs/DEVX.md">Run three SDK examples ↗</a>
+</section>
+<section id="lace">
+<p class="tag">Separate record · Lace in Chrome · 13 Dec 2026</p>
+<h2>Four wallet signatures to open an advance</h2>
+<div class="grid">
+<div><p>This run used a new wallet with one faucet output. Opening the advance took about 12 minutes including wallet synchronization. The sale and collection above belong to a different claim.</p><img src="/art/vendor-hand.png" alt=""></div>
+<div><details id="step-9" open>
+  <summary><span class="n">01</span><b>Split a wallet output</b><span class="amount">5 tADA</span></summary>
+  <div class="body"><p><b>Lace</b> · A newly funded wallet creates a second output so it can reserve collateral.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/36a66716c1c42e22e7d317672e7f3b2948b41f87cc1d1356e570a681614f40ad" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5523297<code>36a66716c1c42e22e7d317672e7f3b2948b41f87cc1d1356e570a681614f40ad</code></a></div>
+</details>
+<details id="step-10" >
+  <summary><span class="n">02</span><b>Register the guard</b><span class="amount">1 guard</span></summary>
+  <div class="body"><p><b>Lace</b> · The wallet authorizes registration for this separate receivable.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/96fe108c5aec95d2667e0fc2e0bf16309a86544a69c028649ed3ea356b4f895b" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5523304<code>96fe108c5aec95d2667e0fc2e0bf16309a86544a69c028649ed3ea356b4f895b</code></a></div>
+</details>
+<details id="step-11" >
+  <summary><span class="n">03</span><b>Fund the contract</b><span class="amount">Fund</span></summary>
+  <div class="body"><p><b>Lace</b> · The vendor opens the milestone contract against the demo treasury.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/d8f7495fbb824a17fa631238218bd2b9bdc6279105a6d838e6b5405bea01a47f" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5523306<code>d8f7495fbb824a17fa631238218bd2b9bdc6279105a6d838e6b5405bea01a47f</code></a></div>
+</details>
+<details id="step-12" >
+  <summary><span class="n">04</span><b>Issue a new claim</b><span class="amount">+1 token</span></summary>
+  <div class="body"><p><b>Lace</b> · Lace receives a different claim. This record ends at issuance.</p>
+  <a href="https://preprod.cardanoscan.io/transaction/5b44f2f6e9860d648e2ee3379a800845d1a88121b7c42d596fa44d7db227ff8f" target="_blank" rel="noreferrer">Cardanoscan ↗ · Block 5523318<code>5b44f2f6e9860d648e2ee3379a800845d1a88121b7c42d596fa44d7db227ff8f</code></a></div>
+</details></div>
+</div>
+<div class="unit">Claim issued to Lace<code>f901e041008e7a56db695682a5a5d3b26cc3a10826f452a4ff238bae000001a26e05bec0</code></div>
+</section>
+<section id="deployment">
+<p class="tag">Preprod · Six deployment transactions</p>
+<h2>Deployed contracts</h2>
+<p>Check the registry, treasury, offer, vault, delivery and meter against the <a href="https://github.com/Abraham2106/ripman/blob/main/deployments/preprod.json" style="display:inline">deployment manifest</a>.</p>
+<details><summary><span>06</span><b>Deployment receipts</b><span></span></summary>
+<div class="body">
+<a href="https://preprod.cardanoscan.io/transaction/6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2" target="_blank" rel="noreferrer">launch ↗<code>6c9c3c98b67e8847541d9e12c2fd2192df7ef5be01cd69e85805f34720e057a2</code></a>
+<a href="https://preprod.cardanoscan.io/transaction/f1f0de2465ec47752ec3d0a695352297fe7f71763f9b07055bedd8f49b910a90" target="_blank" rel="noreferrer">meter ↗<code>f1f0de2465ec47752ec3d0a695352297fe7f71763f9b07055bedd8f49b910a90</code></a>
+<a href="https://preprod.cardanoscan.io/transaction/1408838b1e4d1973d6a9e59263ec2361de70217c7c99030ebea5902facc81dbd" target="_blank" rel="noreferrer">register ↗<code>1408838b1e4d1973d6a9e59263ec2361de70217c7c99030ebea5902facc81dbd</code></a>
+<a href="https://preprod.cardanoscan.io/transaction/35a170b7afc84952c245fd4479cb73f4e13b63090b6e3e4b8255dcfb59dbe482" target="_blank" rel="noreferrer">propose ↗<code>35a170b7afc84952c245fd4479cb73f4e13b63090b6e3e4b8255dcfb59dbe482</code></a>
+<a href="https://preprod.cardanoscan.io/transaction/e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87" target="_blank" rel="noreferrer">apply ↗<code>e897a83f2e5d1f7f6ea2838b4565ed56423968a085cb3441c1cc3cae585dbd87</code></a>
+<a href="https://preprod.cardanoscan.io/transaction/872810ce5809dd8beba5005e87625322fcb5e1aad31328985c9026d60d43ff94" target="_blank" rel="noreferrer">treasury ↗<code>872810ce5809dd8beba5005e87625322fcb5e1aad31328985c9026d60d43ff94</code></a>
+</div></details>
+<p>For a fresh read, build the project and configure a Preprod provider. The following command checks the recorded flow without signing.</p>
+<code>node off-chain/scripts/live-preprod.mjs flow</code>
+<a href="/#console">Launch Preprod with your own provider →</a>
+</section>
+</main>
+<script>
+function reveal() {
+  const row = document.getElementById(location.hash.slice(1));
+  if (row instanceof HTMLDetailsElement) {
+    row.open = true;
+    row.scrollIntoView({block:'center'});
+  }
+}
+window.addEventListener('hashchange', reveal);
+reveal();
+</script>
+</body>
+</html>

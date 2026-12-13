@@ -1,7 +1,61 @@
-# Reproducibility guide
+# Build with the Ripman SDK
 
-How to rebuild Ripman and walk the flow in about three minutes. It records no
-results; run the commands.
+[Judge route](../JUDGE.md) · [Architecture](ARCHITECTURE.md) · [Historical evidence](EVIDENCE.md) · [Security matrix](../SECURITY.md)
+
+## Three examples without keys
+
+Run `just build` from the repository root with the tools below. Each example uses the SDK's public ESM exports from inside the package. The commands need no wallet, provider or network after the build. For a standalone consumer, [CI installs the packed SDK](../off-chain/scripts/check-package.sh) and repeats the [eight checks](../off-chain/examples/devx/check.mjs).
+
+### 1. Price a treasury milestone
+
+[Source](../off-chain/examples/devx/quote.mjs) · Investment interface. Integer lovelace avoid floating-point rounding. A 100 tADA face value, 100 basis points and a 94 tADA asking price produce a 5 tADA difference before network costs.
+
+```ts
+import { app } from "ripman-off-chain";
+const { fee, net, margin } = app.quoteClaim(100_000_000n, 100, 94_000_000n);
+```
+
+```sh
+node off-chain/examples/devx/quote.mjs 94000000
+# fee=1000000 net=99000000 margin=5000000
+```
+
+A zero or invalid price exits with status 1. The margin does not account for oversight risk or guarantee payment.
+
+### 2. Filter a marketplace or treasury dashboard
+
+[Source](../off-chain/examples/devx/market.mjs) · Two illustrative listings, one blocked. Only eligible rows contribute to financial totals. In a live app obtain eligibility from SDK inspection.
+
+```ts
+import { app } from "ripman-off-chain";
+const totals = app.marketTotals([
+  { ...app.quoteClaim(100_000_000n, 100, 94_000_000n), purchasable: true },
+  { ...app.quoteClaim(50_000_000n, 100, 45_000_000n), purchasable: false },
+]);
+```
+
+```sh
+node off-chain/examples/devx/market.mjs blocked
+# available=1 blocked=1 asked=94000000 net=99000000
+```
+
+Pass `eligible` to include the second listing. Unknown states exit with status 1.
+
+### 3. Match a milestone in a claim tracker
+
+[Source](../off-chain/examples/devx/maturity.mjs) · The default input is the [collected unit](../deployments/preprod-run.json). Compare its name to the scheduled timestamp.
+
+```ts
+import { receivable } from "ripman-off-chain";
+const name = receivable.claimName(Date.parse("2026-12-13T03:12:15.000Z"));
+```
+
+```sh
+node off-chain/examples/devx/maturity.mjs
+# name=000001a26d630298 match=true
+```
+
+To check another pair, pass a full unit followed by a UTC timestamp. Invalid input exits with 1 and a mismatch with 2. This name check cannot establish provenance. A settlement monitor should call `client.claims.inspect(unit)` with a configured provider, keep uncertain reads pending and distinguish settlement from collection. The recorded claim is burned. See [fresh reads and limitations](EVIDENCE.md).
 
 ## 1. Reproduce
 
@@ -16,7 +70,7 @@ just frontend  # the app at http://localhost:5173 (preprod; needs a Demeter key)
 
 `just verify` requires the devnet; plain `just test` skips it silently if absent.
 
-## 2. Three-minute demo
+## 2. Local demo with illustrative amounts
 
 Example values, not market prices: a payout of **100 tADA nominal**, its claim
 listed at **94 tADA**, and the **1%** platform fee (a placeholder).
@@ -196,12 +250,12 @@ forward path runs the registered delegate as a withdraw-0);
 - The vault cap counts lovelace only; the meter is one UTxO (sequential). Cap,
   fee and the 94 ada demo price are examples. No audit is recorded.
 
-## 7. Submission evidence checklist (tick only with the artifact in hand)
+## 7. Recheck for every release
 
-- [ ] `just verify` output from a clean clone, devnet required
-- [ ] A green CI run on the submitted commit
-- [ ] `deployments/preprod.json` and the README Preprod table, matching
-- [ ] Preprod transaction hashes for the five demo steps, from two wallets
-- [ ] `deployments/intersect-mainnet.json`, if the mainnet panel is shown
-- [ ] Optional hosted page matches the final commit and uses only public demo configuration
-- [ ] `vendor/treasury-contracts/` diffed against upstream, no changes
+- `just verify` output from a clean clone, devnet required
+- A green CI run on the submitted commit
+- `deployments/preprod.json` and the README Preprod table, matching
+- Preprod transaction hashes for the five demo steps, from two wallets
+- `deployments/intersect-mainnet.json`, if the mainnet panel is shown
+- Optional hosted page matches the final commit and uses only public demo configuration
+- `vendor/treasury-contracts/` diffed against upstream, no changes

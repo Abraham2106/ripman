@@ -2,3 +2,4 @@
 *.sh text eol=lf
 Justfile text eol=lf
 .env.example text eol=lf
+docs/pitch.pdf binary
