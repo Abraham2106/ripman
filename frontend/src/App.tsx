@@ -173,6 +173,14 @@ export function App() {
         setError("Action completed. Refresh to see the latest chain data.");
       });
     } catch (e) {
+      // An empty wallet is the most common first-run failure; say so plainly.
+      const empty = !SAMPLE && conn && label !== "Connect wallet"
+        && (await conn.wallet.getUtxos().then((u) => u.length === 0, () => false));
+      if (empty) {
+        setError(`${label}: This wallet has no test ada on ${NETWORK}. Fund it from the Cardano testnet faucet (choose ${NETWORK}), wait for it to arrive, then try again.`);
+        setBusy(undefined);
+        return;
+      }
       const hash = (e as {txHash?: unknown} | null)?.txHash;
       const message = e instanceof Error && e.name === "SubmissionError"
         ? e.message + (typeof hash === "string" && /^[0-9a-f]{64}$/i.test(hash) ? " " + hash : "")
