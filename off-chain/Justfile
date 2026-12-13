@@ -20,8 +20,9 @@ _install:
 build: _install
     @npm run --silent build
 
-test: _install
+test: build
     @npm run --silent test
+    @sh scripts/check-package.sh
 
 # Status: show the loaded blueprint and whether the env is ready for txs.
 dev: _install

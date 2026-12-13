@@ -35,11 +35,15 @@ export async function openSession(apiKey: string): Promise<Session> {
     config = { kind: "yaci", url: INDEXER_URL };
   } else {
     if (!["preprod", "preview", "mainnet"].includes(NETWORK)) throw new Error(`Unknown network ${NETWORK}.`);
-    if (!apiKey) throw new Error("Enter a Demeter API key for this network.");
+    if (!/^[a-z0-9-]+$/i.test(apiKey.trim())) throw new Error("Check your Demeter API key.");
     const network = NETWORK as app.PublicNetwork;
     config = { kind: "blockfrost", url: app.demeterUrl(network, apiKey), network };
   }
   const net = await app.openNet(config);
+  if (NETWORK === "preprod") {
+    const genesis = await net.provider.get("genesis") as { network_magic: number };
+    if (Number(genesis.network_magic) !== 1) throw new Error("Expected Cardano Preprod.");
+  }
   const ripman = new app.Ripman(net, deployment);
   return { ripman, network: NETWORK, live: liveOf(ripman) };
 }

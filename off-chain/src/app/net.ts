@@ -42,6 +42,7 @@ export async function openNet(config: NetConfig, opts: { evaluator?: IEvaluator 
     const zeroTime = t.time * 1000 - t.slot * 1000;
     const network = customNetwork({ networkId: 0, systemStart: zeroTime, slotLengthMs: 1000, epochLength: 432000 });
     return {
+      name: "devnet",
       networkId: 0,
       provider: provider as unknown as Provider,
       evaluator: opts.evaluator,
@@ -53,6 +54,7 @@ export async function openNet(config: NetConfig, opts: { evaluator?: IEvaluator 
   const provider = new BlockfrostProvider(config.url);
   const slots = SLOT_CONFIG_NETWORK[config.network];
   return {
+    name: config.network,
     networkId: config.network === "mainnet" ? 1 : 0,
     provider: provider as unknown as Provider,
     evaluator: opts.evaluator,

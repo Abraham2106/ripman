@@ -40,3 +40,7 @@ deployments/devnet.json
 
 # agent-rack / Silka delegation state
 .silka/
+
+# Static web publication staging
+/frontend/dist-release-*/
+.vercel/

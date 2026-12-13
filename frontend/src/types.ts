@@ -7,6 +7,7 @@ export type Tab = "vendor" | "investor" | "keeper";
 export type Snapshot = {
   advances: app.Advance[];
   listings: app.Listing[];
+  blocked?: app.Listing[];
   settlements: app.Settlement[];
   mine: string[];
   treasury: bigint;

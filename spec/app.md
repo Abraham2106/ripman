@@ -61,3 +61,46 @@ at least 5 ada when the wallet has none set.
 Each settlement sends `feeBps` of every payout to the fee address recorded
 in the deployment (100 bps by default, a placeholder). The receivable
 enforces the split, so a keeper cannot skip it.
+
+## Verified marketplace (SDK and web app)
+
+The market accepts direct Fund advances from the configured demo treasury.
+The SDK's claims.inspect(unit) returns the current decision, amounts in
+integer lovelace, network, treasury, observation time, backing reference,
+funding reference and remaining oversight powers when known. claims.market()
+separates eligible listings from informational rows. The lower-level
+listings() read remains unfiltered so a seller can cancel an offer.
+
+- Active and matured payments may trade while the claim has an offer.
+  The fee is calculated on the nominal payout, rounded down in lovelace.
+  A settlement in the vault must match the net amount. The displayed fee
+  for that state is historical and is not deducted again.
+- An explicit pause blocks purchase. A live offer alone does not establish
+  backing. Unknown or incomplete data blocks purchase, including unavailable
+  history. A meter-assisted spend of a matching settlement is delivery
+  evidence. An absent settlement alone never marks a claim as delivered.
+- A fresh read follows the actual vendor input references, including partial
+  withdrawals, to the originating transaction. This version supports the
+  single-vendor ADA-only shape produced by the app. It checks the configured
+  treasury input and net outflow, scheduled value, vendor identity and the
+  policy reconstructed from funding metadata. Verify the indexed Fund spend
+  against the exact amount and the matching guard reward purpose. Follow
+  treasury change through earlier Fund spends to the deployment transaction.
+  Vendor withdrawals must match the vendor script and Withdraw data hash.
+  Modify and independent oversight transitions are outside this release.
+- Listing requires a positive price, a verified unlisted claim and a wallet
+  output containing exactly one copy. Existing offers remain cancellable
+  even when their backing can no longer be verified.
+- Before building a buy and again before asking for a signature, the app
+  requires a reviewed listing from claims.market(). It matches the offer
+  reference, seller, network, treasury, payment terms, funding and backing
+  against fresh evidence. The original review must be at most 60 seconds old at both checks. Raw listings are for discovery and cancellation. A changed
+  quote requires a fresh decision. ClaimError.code distinguishes changed,
+  paused, delivered, pending and unverified offers.
+
+These checks are client policy and rely on an honest, up-to-date indexer.
+They do not change the offer validator. The buy transaction references its backing UTxO as a read-only input.
+If that output is spent before inclusion, the buyer must refresh and rebuild. The off-chain Fund check matches the transaction's
+inputs, outputs and indexed redeemer hashes without replaying scripts.
+Vendor and treasury paths are each bounded to 16 transactions. Receipt lookup checks up to four pages of 12 vault transactions, newest first.
+A repeated page stops the search. Missing history remains pending. Older or ambiguous histories can remain unavailable.

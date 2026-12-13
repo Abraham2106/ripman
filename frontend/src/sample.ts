@@ -33,6 +33,22 @@ export function sampleSnapshot(): Snapshot {
   ] as unknown as app.Listing[];
   const settlements = [{ utxo: utxo(6), unit: "c0", lovelace: 9_400_000_000n }] as unknown as app.Settlement[];
   const now = Date.now();
+  // These labels only exist in the explicit dev-only sample. No sample is actionable.
+  for (const offer of listings) {
+    const m = advances.flatMap(a => a.milestones).find(m => m.claimUnit === offer.unit)!;
+    const fee = m.lovelace / 100n;
+    offer.inspection = {
+      unit: offer.unit, network: "sample", treasury: "sample", observedAt: now, expiresAt: now + 60_000,
+      state: "active", purchasable: false, face: m.lovelace, net: m.lovelace - fee, fee, margin: m.lovelace - fee - offer.price,
+      funding: utxo(1).input, backing: utxo(2).input,
+    };
+  }
+  const blocked: app.Listing[] = [{
+    ...listings[0]!, seller: ME, unit: "sample-paused",
+    inspection: { unit: "sample-paused", network: "sample", treasury: "sample",
+      observedAt: now, state: "paused", reason: "paused", purchasable: false,
+      message: "Oversight paused this payment." },
+  }];
   const ev = (kind: app.EventKind, ada: number, minsAgo: number, unit?: string) =>
     ({ hash: `sample${kind}${minsAgo}`.padEnd(64, "0"), time: now - minsAgo * 60_000, height: 1000 - minsAgo, kind, lovelace: BigInt(ada * 1e6), unit });
   const events = [
@@ -40,12 +56,12 @@ export function sampleSnapshot(): Snapshot {
     ev("listed", 17_280, 58, "c2"), ev("opened", 34_000, 75),
   ];
   const meter = { windowStart: now - 22 * 60_000, spent: 9_400_000_000n, cap: 15_000_000_000n, window: 3_600_000 };
-  return { advances, listings, settlements, mine: ["c3", "c0"], treasury: 412_380_000_000n, meter, events, at: now };
+  return { advances, listings, blocked, settlements, mine: ["c3", "c0"], treasury: 412_380_000_000n, meter, events, at: now };
 }
 
 /** A session whose reads are the sample and whose every action refuses. */
 export function sampleSession(network: string): Session {
-  const deployment = { fee: { bps: 50 }, scripts: { treasury: { treasuryAddress: "addr_test1wsample0treasury000000000000000000000000000q3m" } } };
+  const deployment = { fee: { bps: 100 }, scripts: { treasury: { treasuryAddress: "addr_test1wsample0treasury000000000000000000000000000q3m" } } };
   const refuse = () => Promise.reject(new Error("Sample data: connect to a network to act."));
   const ripman = new Proxy({ deployment }, { get: (t, k) => (k in t ? t[k as keyof typeof t] : refuse) });
   const start = Date.now();

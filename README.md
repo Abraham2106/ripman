@@ -3,7 +3,7 @@
 Ripman is a receivables protocol for Cardano treasury payouts. A vendor paid
 by a treasury contract on a milestone schedule can sell each future payout as
 a claim token today, at a discount. An investor buys the claim, and whoever
-holds it when the payout matures collects the ada. Ripman builds on the
+holds it after settlement can collect the ada. Treasury oversight can pause or reclaim unpaid funds under the contract rules. Ripman builds on the
 Intersect / SundaeSwap treasury contracts as published, without modifying
 them.
 
@@ -41,7 +41,17 @@ provider key and keeps it in memory only. To skip the prompt, copy
 hosted build runs at https://ripman.vercel.app.
 
 The tests are run with `just build` and `just test`, which includes the devnet
-end-to-end tests. `just verify` runs everything CI runs.
+end-to-end tests. `just verify` runs everything CI runs. A step-by-step
+reproducibility guide is in [`docs/DEVX.md`](docs/DEVX.md).
+
+### Inspect a claim without a wallet
+
+Build once with `just build`. Copy a claim unit from an offer's details. With
+a preprod provider key in the process environment, from `off-chain/` run
+`npm run --silent inspect -- CLAIM_UNIT` (replace CLAIM_UNIT with the full hex ID).
+The [standalone example](off-chain/examples/inspect.ts) uses the public
+TypeScript SDK, the same decision and net amount as the marketplace.
+See [what the app verifies and its limits](spec/app.md#verified-marketplace-sdk-and-web-app).
 
 ## Third-party code
 

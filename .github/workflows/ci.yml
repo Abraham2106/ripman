@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "codex/preprod-release"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,3 +41,10 @@ jobs:
 
       - name: just verify (check + tests, devnet required)
         run: just verify
+
+      - name: Check compiled Preprod deployment and npm package
+        run: |
+          node off-chain/scripts/check-preprod.mjs
+          sh off-chain/scripts/check-package.sh --isolated
+      - name: Verify public frontend
+        run: node frontend/smoke/public-build.mjs

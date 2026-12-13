@@ -1,0 +1,44 @@
+import type { Provider, Wallet } from "./index.js";
+
+const messages = {
+  signatureFailed: "Wallet signature unavailable. This step was not submitted.",
+  submissionUnknown: "Submission status unknown. Check wallet activity before retrying.",
+  confirmationPending: "Transaction submitted. Check its hash before retrying.",
+  walletPending: "Transaction indexed. Wait for your wallet to sync before continuing.",
+};
+
+export class SubmissionError extends Error {
+  constructor(readonly code: keyof typeof messages, readonly txHash?: string) {
+    super(messages[code]);
+    this.name = "SubmissionError";
+  }
+}
+
+/** One signature and one submission at most. Never attach keyed provider errors. */
+export async function submitOnce(
+  wallet: Pick<Wallet, "signTx">,
+  provider: Pick<Provider, "submitTx">,
+  unsigned: string,
+  wait: (hash: string) => Promise<void>,
+): Promise<string> {
+  let signed: string;
+  try {
+    signed = await wallet.signTx(unsigned, true);
+  } catch {
+    throw new SubmissionError("signatureFailed");
+  }
+  let hash: string;
+  try {
+    hash = await provider.submitTx(signed);
+    if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error();
+  } catch {
+    throw new SubmissionError("submissionUnknown");
+  }
+  try {
+    await wait(hash);
+  } catch (error) {
+    if (error instanceof SubmissionError && error.code === "walletPending") throw error;
+    throw new SubmissionError("confirmationPending", hash);
+  }
+  return hash;
+}

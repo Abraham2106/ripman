@@ -7,9 +7,14 @@ const shim = (name: string) => fileURLToPath(new URL(`./src/shims/${name}.ts`, i
 
 // The network comes from the shared ../.env (the repo's connection seam);
 // frontend/.env only holds the optional provider key (see .env.example).
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const seam = loadEnv(mode, "..", ["CARDANO_NETWORK", "INDEXER_URL"]);
+  const production = command === "build";
+  if (production && (seam.INDEXER_URL?.trim() || (seam.CARDANO_NETWORK?.trim() || "preprod") !== "preprod")) {
+    throw new Error("Public build requires Preprod and an empty INDEXER_URL");
+  }
   return {
+    envPrefix: production ? "RIPMAN_PUBLIC_" : "VITE_",
     plugins: [react()],
     define: {
       // Some of Mesh's dependencies read Node's `global`, which browsers lack.

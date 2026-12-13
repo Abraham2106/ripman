@@ -17,9 +17,9 @@ _install: _off-chain
 build: _install
     @npm run --silent build
 
-# No unit tests of its own (the app logic is tested in off-chain): typecheck
-# and build, so a broken import or browser-incompatible dependency fails here.
+# Exercise exact decimal input and display as part of the browser checks.
 test: build
+    @node --experimental-strip-types smoke/amounts.mjs
 
 # Serve the app at http://localhost:5173 (Ctrl-C to stop).
 dev: _install
