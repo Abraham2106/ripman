@@ -16,7 +16,7 @@ by the scripts described in the other documents.
 
 | Step | Who signs | What lands on chain |
 | --- | --- | --- |
-| Open an advance | vendor | the receivable guard, a vendor contract funded from the treasury with the receivable as its vendor, one claim token per payout |
+| Open an advance | vendor | the receivable guard, a vendor contract funded from the treasury with the receivable as its vendor, one claim token per payout. If the wallet holds a single plain-ada output (a fresh faucet wallet), it first sends itself 5 ada: the largest plain-ada output is kept for collateral, and the claims are issued from a separate one |
 | List a claim | vendor (or any holder) | an offer UTxO holding the claim at a fixed price |
 | Buy | investor | the offer is spent, the claim moves to the investor, the price to the seller |
 | Settle | keeper | matured payouts leave the vendor contract into the vault, one per claim, minus the platform fee |

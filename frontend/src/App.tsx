@@ -187,6 +187,7 @@ export function App() {
         : SAMPLE ? "Sample data only. Connect to a network to act."
         : e instanceof Error && (e.name === "ClaimError" || e.message === "Every milestone needs a date." ||
             e.message === "Enter a positive ada amount with at most six decimal places.") ? e.message
+        : e instanceof Error && e.message.startsWith("the wallet needs") ? `${e.message.charAt(0).toUpperCase()}${e.message.slice(1)}.`
         : label === "Connect wallet" ? "Check wallet permissions and the selected network."
         : "Could not confirm the action. Check wallet activity before retrying.";
       setError(label + ": " + message);
@@ -335,7 +336,7 @@ export function App() {
         <section className="console" id="console">
           <div className="console-head">
             <h2 className="title">Console</h2>
-            <p className="sub">Sell a payout, buy a claim, or settle what has matured. Your wallet signs each transaction. Opening an advance takes three signatures.</p>
+            <p className="sub">Sell a payout, buy a claim, or settle what has matured. Your wallet signs each transaction. Opening an advance takes three signatures (four the first time, if the wallet holds a single output).</p>
           </div>
 
           <div className="desk">
